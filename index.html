@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>City Lens</title>
+<style>
+/* VOICE: a calm heads-up display; IDEA: a surveyor's sighting scope; PICTURE: the live camera;
+   COLOUR: glass panels, red-orange for history, sky blue for skyline; TYPE: system UI; LAYOUT: compass top, toggles bottom */
+:root{--hist:#ff6a3d;--sky:#3cc8ff;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#fallback{display:none;background:linear-gradient(#24384f,#46607a 49.8%,#1c232b 50%,#0e1216)}
+#layer{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#horizon{position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.28);will-change:transform}
+.lbl{position:absolute;left:0;top:0;will-change:transform;display:none}
+.pill{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:6px 11px 6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:64vw;cursor:pointer}
+.pill b{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.pill b::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.pill span{display:block;font-size:12.5px;opacity:.78;padding-left:16px}
+.sky{--c:var(--sky)}.hist{--c:var(--hist)}
+.hist .pill{border-radius:10px}
+.stem{position:absolute;left:-1px;width:2px;background:var(--sky);opacity:.85}
+.stem::after{content:"";position:absolute;left:-3px;bottom:-4px;width:8px;height:8px;border-radius:50%;border:2px solid var(--sky)}
+#top{position:fixed;left:0;right:0;top:0;padding-top:env(safe-area-inset-top);background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+#tape{display:block;width:100%;height:46px}
+#status{text-align:center;font-size:12.5px;opacity:.85;padding:0 12px 8px;text-shadow:0 1px 3px #000}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;align-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6))}
+button,select{font:inherit;color:inherit}
+.tog,.icon{min-height:46px;border-radius:23px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:0 18px;display:inline-flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
+.tog i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c)}
+.tog[aria-pressed=true] i{background:var(--c)}
+.tog[aria-pressed=false]{opacity:.6}
+.tog small{font-weight:500;opacity:.75}
+.icon{width:46px;padding:0;justify-content:center}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#credit{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));font-size:10.5px;opacity:.6;text-shadow:0 1px 2px #000;pointer-events:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#121820;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;z-index:5;-webkit-user-select:text;user-select:text}
+.sheet.open{transform:none}
+.sheet h2{font-size:22px;line-height:1.15;margin:2px 40px 6px 0;text-wrap:balance}
+.sheet .meta{font-size:13.5px;opacity:.75;margin-bottom:12px}
+.sheet p{font-size:15.5px;margin-bottom:12px;max-width:62ch}
+.sheet img{float:right;width:110px;height:110px;object-fit:cover;border-radius:12px;margin:0 0 8px 12px}
+.sheet a{color:#9fdcff}
+.close{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:20px;line-height:1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row label{font-weight:600}.row output{opacity:.75;font-size:13px;margin-left:6px}
+.row input[type=range]{width:46%}
+.row select{min-height:40px;background:#1c2430;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+.hint{font-size:13px;opacity:.7;margin-top:12px}
+#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:flex-end;padding:28px 24px calc(32px + env(safe-area-inset-bottom));background:radial-gradient(120% 70% at 70% 20%,#1d3a55 0,#0b0f14 70%)}
+#intro svg{position:absolute;left:0;right:0;top:8%;width:100%;height:44%}
+#intro h1{font-size:40px;line-height:1.05;letter-spacing:-.01em;margin-bottom:10px}
+#intro p{font-size:16.5px;opacity:.85;max-width:34ch;margin-bottom:22px}
+#go{min-height:54px;border-radius:27px;border:0;background:#fff;color:#0b0f14;font-weight:700;font-size:17px;cursor:pointer}
+#intro small{display:block;margin-top:14px;opacity:.6;font-size:13px}
+#rot{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.8);padding:24px;font-size:17px}
+@media (orientation:landscape) and (max-height:500px){#rot.live{display:flex}}
+#toast{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="fallback"></div>
+<div id="layer"><div id="horizon"></div></div>
+
+<div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
+<div id="credit">© OpenStreetMap contributors · Wikipedia</div>
+
+<div id="bar">
+  <button class="tog hist" id="tHist" aria-pressed="true"><i></i>History <small id="nHist"></small></button>
+  <button class="tog sky" id="tSky" aria-pressed="true"><i></i>Skyline <small id="nSky"></small></button>
+  <button class="icon" id="tSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</div>
+
+<div class="sheet" id="info" role="dialog" aria-label="Place details"><button class="close" data-close aria-label="Close">×</button><div id="infoBody"></div></div>
+
+<div class="sheet" id="settings" role="dialog" aria-label="Settings">
+  <button class="close" data-close aria-label="Close">×</button>
+  <h2>Settings</h2>
+  <div class="row"><label for="fov">Field of view<output id="fovO"></output></label><input type="range" id="fov" min="35" max="85" step="1"></div>
+  <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-40" max="40" step="1"></div>
+  <div class="row"><label for="hr">History radius</label><select id="hr"><option value="1">1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option></select></div>
+  <div class="row"><label for="sr">Skyline radius</label><select id="sr"><option value="3">3 km</option><option value="8">8 km</option><option value="15">15 km</option></select></div>
+  <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
+  <p class="hint">If labels sit to one side of the real building, use compass correction to line one up; the rest will follow. Wave the phone in a figure of eight to recalibrate the compass. Field of view sets how far labels spread across the screen.</p>
+</div>
+
+<div id="intro">
+  <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cc8ff" stop-opacity=".35"/><stop offset="1" stop-color="#3cc8ff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 210 L40 210 40 170 70 170 70 190 95 190 95 120 104 70 113 120 113 190 150 190 150 150 185 150 185 200 220 200 220 95 232 95 232 200 270 200 270 160 300 160 300 185 330 185 330 140 350 140 350 210 400 210 400 260 0 260Z" fill="#0f1a26"/>
+    <path d="M0 210 L40 210 40 170 70 170 70 190 95 190 95 120 104 70 113 120 113 190 150 190 150 150 185 150 185 200 220 200 220 95 232 95 232 200 270 200 270 160 300 160 300 185 330 185 330 140 350 140 350 210 400 210" fill="none" stroke="#3cc8ff" stroke-opacity=".5"/>
+    <line x1="104" y1="66" x2="104" y2="40" stroke="#3cc8ff" stroke-width="2"/><rect x="58" y="14" width="92" height="28" rx="10" fill="rgba(10,14,20,.8)" stroke="rgba(255,255,255,.25)"/><circle cx="72" cy="28" r="4.5" fill="#3cc8ff"/><rect x="82" y="24" width="56" height="8" rx="4" fill="#fff" fill-opacity=".85"/>
+    <line x1="226" y1="91" x2="226" y2="72" stroke="#3cc8ff" stroke-width="2"/><rect x="190" y="46" width="78" height="26" rx="10" fill="rgba(10,14,20,.8)" stroke="rgba(255,255,255,.25)"/><circle cx="203" cy="59" r="4.5" fill="#3cc8ff"/><rect x="213" y="55" width="44" height="8" rx="4" fill="#fff" fill-opacity=".85"/>
+    <rect x="236" y="214" width="104" height="28" rx="9" fill="rgba(10,14,20,.85)" stroke="rgba(255,255,255,.25)"/><circle cx="250" cy="228" r="4.5" fill="#ff6a3d"/><rect x="260" y="224" width="68" height="8" rx="4" fill="#fff" fill-opacity=".85"/>
+  </svg>
+  <h1>City Lens</h1>
+  <p>Point your phone at the view. Spires, towers and peaks get named on the skyline, and the history around you appears from Wikipedia.</p>
+  <button id="go">Start lens</button>
+  <small>Needs camera, location and motion access. Hold the phone upright.</small>
+</div>
+<div id="rot">Turn your phone upright. The lens works in portrait.</div>
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const norm=d=>((d%360)+540)%360-180;
+const EYE=1.6;
+
+const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
+  items:[],last:null,busy:false,
+  on:{hist:true,sky:true},fov:55,off:0,hr:2,sr:8,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('cityLens')||'{}'),{items:[],last:null,busy:false,hRaw:null,sensor:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({on:st.on,fov:st.fov,off:st.off,hr:st.hr,sr:st.sr,lang:st.lang}))}catch(e){}};
+
+function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*6371e3*Math.asin(Math.sqrt(h))}
+function bear(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
+const fmtD=m=>m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
+const CARD=['N','NE','E','SE','S','SW','W','NW'];
+const cardOf=b=>CARD[Math.round(b/45)%8];
+
+let toastT;
+function note(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),4200)}
+
+/* ---------- sensors ---------- */
+// Direction the back camera points, from W3C device orientation angles (Z-X'-Y'' order)
+function camVec(a,b,g){a=rad(a);b=rad(b);g=rad(g);
+  const E=-(Math.cos(a)*Math.sin(g)+Math.sin(a)*Math.sin(b)*Math.cos(g));
+  const N=Math.cos(a)*Math.sin(b)*Math.cos(g)-Math.sin(a)*Math.sin(g);
+  const U=-(Math.cos(b)*Math.cos(g));
+  return {h:(deg(Math.atan2(E,N))+360)%360,e:deg(Math.asin(Math.max(-1,Math.min(1,U))))}}
+let gotAbs=false;
+function onOri(e,abs){
+  if(e.beta==null)return;
+  const v=camVec(e.alpha||0,e.beta,e.gamma||0);
+  st.elev=v.e;
+  if(e.webkitCompassHeading!=null){st.hRaw=e.webkitCompassHeading;st.src='compass';st.sensor=true}
+  else if(abs||e.absolute){gotAbs=true;st.hRaw=v.h;st.src='compass';st.sensor=true}
+  else if(!gotAbs){st.src='tilt only'}
+}
+function startOrientation(){
+  addEventListener('deviceorientationabsolute',e=>onOri(e,true));
+  addEventListener('deviceorientation',e=>onOri(e,false));
+}
+async function startCamera(){
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
+    const v=$('#cam');v.srcObject=s;await v.play()}
+  catch(e){$('#fallback').style.display='block';note('No camera available, so showing a plain backdrop.')}
+}
+function startGeo(){
+  if(!navigator.geolocation){useDemo();return}
+  navigator.geolocation.watchPosition(p=>{st.demo=false;st.lat=p.coords.latitude;st.lon=p.coords.longitude;st.acc=p.coords.accuracy;onMove()},
+    ()=>{if(st.lat==null)useDemo()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  setTimeout(()=>{if(st.lat==null)useDemo()},21000);
+}
+function useDemo(){if(st.lat!=null)return;st.demo=true;st.lat=56.1567;st.lon=10.2108;note('No location, so using central Aarhus.');onMove()}
+
+/* ---------- data ---------- */
+function onMove(){
+  if(!st.last||dist(st.lat,st.lon,st.last.lat,st.last.lon)>300) refetch();
+  else geom();
+}
+async function refetch(){
+  if(st.busy||st.lat==null)return;st.busy=true;st.last={lat:st.lat,lon:st.lon};
+  const[h,s]=await Promise.allSettled([fetchHist(st.lat,st.lon),fetchSky(st.lat,st.lon)]);
+  if(h.status==='rejected')note('Could not reach Wikipedia.');
+  if(s.status==='rejected')note('Could not reach OpenStreetMap. Try again in a minute.');
+  st.items=[...(h.value||[]),...(s.value||[])];
+  st.busy=false;build();
+}
+async function fetchHist(lat,lon){
+  const u=`https://${st.lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=10000&gslimit=100&format=json&origin=*`;
+  const j=await(await fetch(u)).json();
+  return(j.query?.geosearch||[]).map(g=>({k:'hist',id:'w'+g.pageid,name:g.title,lat:g.lat,lon:g.lon,lang:st.lang}));
+}
+const OVER=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+async function fetchSky(lat,lon){
+  const R=st.sr*1000,a=`(around:${R},${lat},${lon})`;
+  const q=`[out:json][timeout:25];(
+nwr${a}["man_made"~"^(tower|mast|chimney|lighthouse|water_tower|communications_tower|windmill)$"]["name"];
+nwr${a}["building"~"^(church|cathedral|chapel)$"]["name"];
+nwr${a}["amenity"="place_of_worship"]["building"]["name"];
+nwr${a}["historic"~"^(castle|monument|windmill|tower)$"]["name"];
+nwr${a}["building"]["name"]["height"](if:number(t["height"])>=35);
+nwr${a}["building:levels"]["name"](if:number(t["building:levels"])>=12);
+node(around:${R*2},${lat},${lon})["natural"="peak"]["name"];
+);out center tags 400;`;
+  let j,err;
+  for(const ep of OVER){try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw new Error(r.status);j=await r.json();break}catch(e){err=e}}
+  if(!j)throw err;
+  const best=new Map();
+  for(const el of j.elements||[]){
+    const t=el.tags||{},la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null)continue;
+    const[kind,def]=kindOf(t);
+    let h=parseFloat(t.height)||(t['building:levels']?parseFloat(t['building:levels'])*3.2:0)||def;
+    if(kind==='Peak')h=parseFloat(t.ele)||100;
+    const it={k:'sky',id:el.type[0]+el.id,osm:`${el.type}/${el.id}`,name:t.name,kind,h,known:!!(t.height||t.ele),lat:la,lon:lo,wiki:t.wikipedia||''};
+    const key=t.name.toLowerCase(),prev=best.get(key);
+    if(!prev||it.h>prev.h)best.set(key,it);
+  }
+  return[...best.values()];
+}
+function kindOf(t){
+  const m=t.man_made,b=t.building,h=t.historic;
+  if(t.natural==='peak')return['Peak',100];
+  if(m==='lighthouse')return['Lighthouse',30];
+  if(m==='chimney')return['Chimney',60];
+  if(m==='mast'||m==='communications_tower'||t['tower:type']==='communication')return['Mast',80];
+  if(m==='water_tower')return['Water tower',30];
+  if(m==='windmill'||h==='windmill')return['Windmill',18];
+  if(m==='tower'||h==='tower')return['Tower',30];
+  if(b==='cathedral')return['Cathedral',60];
+  if(b==='church'||b==='chapel'||t.amenity==='place_of_worship')return['Church',30];
+  if(h==='castle')return['Castle',20];
+  if(h==='monument')return['Monument',12];
+  return['Tall building',40];
+}
+
+/* ---------- labels ---------- */
+const layer=$('#layer');let shown=[];
+function geom(){
+  for(const it of st.items){it.d=dist(st.lat,st.lon,it.lat,it.lon);it.b=bear(st.lat,st.lon,it.lat,it.lon);
+    it.e=it.k==='sky'?deg(Math.atan2(it.h-EYE,Math.max(it.d,20))):0;it.score=it.k==='sky'?it.e:-it.d}
+  const hist=st.items.filter(i=>i.k==='hist'&&i.d<=st.hr*1000&&i.d>8).sort((a,b)=>a.d-b.d).slice(0,40);
+  const sky=st.items.filter(i=>i.k==='sky'&&i.d<=st.sr*1000*(i.kind==='Peak'?2:1)&&i.d>25).sort((a,b)=>b.score-a.score).slice(0,40);
+  $('#nHist').textContent=hist.length;$('#nSky').textContent=sky.length;
+  shown=[...sky,...hist];
+  for(const it of shown){
+    if(!it.el){it.el=document.createElement('div');it.el.className='lbl '+it.k;
+      it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><b></b><span></span></div>';
+      it.el.querySelector('b').textContent=it.name;it.el.querySelector('.pill').addEventListener('click',()=>openInfo(it));layer.appendChild(it.el)}
+    it.el.querySelector('span').textContent=it.k==='sky'?`${it.kind} · ${fmtD(it.d)}${it.known?' · '+Math.round(it.h)+' m':''}`:fmtD(it.d)+' '+cardOf(it.b);
+  }
+  for(const el of layer.querySelectorAll('.lbl'))el.style.display='none';
+  for(const it of shown){it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth;it.hh=p.offsetHeight;it.el.style.display='none';it.vis=false}
+}
+function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;geom()}
+
+/* ---------- render ---------- */
+const tape=$('#tape'),tc=tape.getContext('2d');
+function frame(){
+  requestAnimationFrame(frame);
+  if(st.hRaw!=null)st.heading=(st.heading+norm(st.hRaw+st.off-st.heading)*.18+360)%360;
+  const W=innerWidth,H=innerHeight,th=Math.tan(rad(st.fov/2)),tv=th*H/W;
+  const px=d=>W/2+Math.tan(rad(d))/th*W/2, py=e=>H/2-Math.tan(rad(Math.max(-80,Math.min(80,e-st.elev))))/tv*H/2;
+  const hy=py(0);
+  $('#horizon').style.transform=`translateY(${hy}px)`;
+  const placed=[];
+  for(const it of shown){
+    const want=st.on[it.k];let ok=false;
+    if(want){const d=norm(it.b-st.heading);
+      if(Math.abs(d)<st.fov/2+6){
+        const x=px(d),ay=py(it.e);
+        let y=it.k==='sky'?ay-it.hh/2-16:hy+it.hh/2+14,dir=it.k==='sky'?-1:1,n=0;
+        while(n<9&&placed.some(p=>Math.abs(p.x-x)<(p.w+it.w)/2+6&&Math.abs(p.y-y)<(p.h+it.hh)/2+4)){y+=dir*(it.hh+6);n++}
+        if(n<9&&y>60&&y<H-80){ok=true;placed.push({x,y,w:it.w,h:it.hh});
+          it.el.style.transform=`translate(${x}px,${y}px)`;
+          if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-y-it.hh/2)+'px'}
+          it.el.style.opacity=it.k==='hist'?Math.max(.55,1-it.d/(st.hr*1000)*.5):1}}}
+    if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
+  }
+  // compass tape
+  const dpr=devicePixelRatio||1;if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
+  tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,W,46);tc.fillStyle='#fff';tc.strokeStyle='rgba(255,255,255,.7)';tc.textAlign='center';
+  const span=st.fov/2+10;
+  for(let a=Math.ceil((st.heading-span)/5)*5;a<=st.heading+span;a+=5){const d=norm(a-st.heading);if(Math.abs(d)>=89)continue;const x=px(d),deg5=((a%360)+360)%360;
+    const big=deg5%45===0;tc.lineWidth=big?2:1;tc.beginPath();tc.moveTo(x,big?6:10);tc.lineTo(x,big?18:15);tc.stroke();
+    if(big){tc.font='600 13px system-ui';tc.fillText(CARD[deg5/45],x,34)}else if(deg5%15===0){tc.font='11px system-ui';tc.globalAlpha=.7;tc.fillText(deg5,x,32);tc.globalAlpha=1}}
+  tc.fillStyle='#fff';tc.beginPath();tc.moveTo(W/2-6,44);tc.lineTo(W/2+6,44);tc.lineTo(W/2,37);tc.fill();
+}
+let lastS='';
+setInterval(()=>{
+  const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
+  if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
+  if(!st.sensor)p.push('drag to look around');
+  if(st.busy)p.push('loading places…');
+  const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
+},400);
+
+/* ---------- drag fallback (desktop / no compass) ---------- */
+let drag=null;
+layer.addEventListener('pointerdown',e=>{if(!st.sensor&&(e.target===layer||e.target.id==='horizon'))drag={x:e.clientX,y:e.clientY,h:st.heading,e:st.elev}});
+addEventListener('pointermove',e=>{if(!drag||st.sensor)return;const k=st.fov/innerWidth;st.heading=(drag.h-(e.clientX-drag.x)*k+360)%360;st.elev=Math.max(-30,Math.min(40,drag.e+(e.clientY-drag.y)*k))});
+addEventListener('pointerup',()=>drag=null);
+addEventListener('keydown',e=>{if(st.sensor)return;if(e.key==='ArrowLeft')st.heading=(st.heading+355)%360;if(e.key==='ArrowRight')st.heading=(st.heading+5)%360});
+
+/* ---------- sheets ---------- */
+function openSheet(id){for(const s of document.querySelectorAll('.sheet'))s.classList.toggle('open',s.id===id)}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>openSheet('')));
+async function openInfo(it){
+  const body=$('#infoBody'),where=`${fmtD(it.d)} away · ${Math.round(it.b)}° ${cardOf(it.b)}`;
+  let title=it.name,lang=it.lang,link='';
+  if(it.k==='hist')link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`;
+  else if(it.wiki.includes(':')){[lang,title]=[it.wiki.split(':')[0],it.wiki.slice(it.wiki.indexOf(':')+1)];link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`}
+  const sub=it.k==='sky'?`${esc(it.kind)} · ${where}${it.known?' · '+Math.round(it.h)+' m tall':' · height estimated'}`:esc(where);
+  body.innerHTML=`<h2>${esc(it.name)}</h2><div class="meta">${sub}</div><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
+   <p>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Read on Wikipedia</a> · `:''}${it.osm?`<a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">View on OpenStreetMap</a>`:''}</p>
+   ${it.k==='sky'?'<p class="hint">Distant landmarks can be hidden behind nearer buildings; the label marks where it stands.</p>':''}`;
+  openSheet('info');
+  if(!link)return;
+  try{const j=await(await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`)).json();
+    const sum=$('#sum');if(!sum)return;sum.innerHTML='';
+    if(j.thumbnail?.source){const im=new Image();im.alt='';im.src=j.thumbnail.source;sum.appendChild(im)}
+    const p=document.createElement('p');p.textContent=j.extract||'No summary available.';sum.appendChild(p)}
+  catch(e){const sum=$('#sum');if(sum)sum.innerHTML='<p>Summary unavailable offline.</p>'}
+}
+
+/* ---------- controls ---------- */
+function syncTog(){for(const[k,id]of[['hist','#tHist'],['sky','#tSky']])$(id).setAttribute('aria-pressed',st.on[k])}
+$('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();save()};
+$('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();save()};
+$('#tSet').onclick=()=>openSheet('settings');
+const fov=$('#fov'),off=$('#off');
+const showSet=()=>{$('#fovO').textContent=st.fov+'°';$('#offO').textContent=(st.off>0?'+':'')+st.off+'°'};
+fov.value=st.fov;off.value=st.off;$('#hr').value=st.hr;$('#sr').value=st.sr;$('#lang').value=st.lang;showSet();syncTog();
+fov.oninput=()=>{st.fov=+fov.value;showSet();save()};
+off.oninput=()=>{st.off=+off.value;showSet();save()};
+$('#hr').onchange=e=>{st.hr=+e.target.value;save();geom()};
+$('#sr').onchange=e=>{st.sr=+e.target.value;save();st.last=null;refetch()};
+$('#lang').onchange=e=>{st.lang=e.target.value;save();st.last=null;refetch()};
+addEventListener('resize',()=>{if(st.items.length)geom()});
+
+$('#go').addEventListener('click',async()=>{
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')note('Motion access declined. Drag to look around.')}}catch(e){}
+  $('#intro').remove();$('#rot').classList.add('live');
+  startOrientation();startCamera();startGeo();requestAnimationFrame(frame);
+});
+}
+</script>
+</body>
+</html>

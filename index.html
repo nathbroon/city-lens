@@ -127,7 +127,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 7 · walking guidance</p>
+  <p class="hint">Version 8 · distance-scaled ground tags</p>
 </div>
 
 <div id="intro">
@@ -499,8 +499,6 @@ function navUpdate(){
   $('#gText span').textContent=`${fmtD(left)} · ${Math.max(1,Math.round(left/80))} min walk${n.routed?'':' (straight line)'} · ${n.target.name}`;
 }
 function drawRoute(W,H,px,py,hf,now){
-  const dpr=devicePixelRatio||1;if(rc.width!==Math.round(W*dpr)||rc.height!==Math.round(H*dpr)){rc.width=Math.round(W*dpr);rc.height=Math.round(H*dpr)}
-  rcx.setTransform(dpr,0,0,dpr,0,0);rcx.clearRect(0,0,W,H);rcDirty=true;
   const n=nav;if(!n||st.lat==null)return;
   const col=getComputedStyle(document.documentElement).getPropertyValue('--'+n.target.k).trim()||'#fff';
   // project the path ahead onto the ground plane
@@ -580,18 +578,33 @@ function frame(){
   const hy=py(0);
   $('#horizon').style.transform=`translateY(${hy}px)`;
   if(fb.style.display==='block')fb.style.setProperty('--hy',Math.round(hy)+'px');
+  // ground tags: distance maps (log scale) onto the band below the horizon — near = low, far = just under the horizon
+  const dmin=20,dmax=Math.max(st.on.hist?st.hr*1000:0,st.on.food?st.fr*1000:0,nav&&nav.target.k!=='sky'?Math.min(nav.target.d||0,10000):0,150);
+  const band=Math.max(70,Math.min(H*.46,maxY-hy-34));
+  const gy=d=>hy+26+band*(1-Math.min(1,Math.max(0,Math.log(Math.max(d,dmin)/dmin)/Math.log(dmax/dmin))));
+  const dpr=devicePixelRatio||1;if(rc.width!==Math.round(W*dpr)||rc.height!==Math.round(H*dpr)){rc.width=Math.round(W*dpr);rc.height=Math.round(H*dpr)}
+  rcx.setTransform(dpr,0,0,dpr,0,0);rcx.clearRect(0,0,W,H);
+  if(st.on.hist||st.on.food){
+    rcx.font='600 11px system-ui';rcx.textAlign='left';rcx.textBaseline='bottom';
+    for(const r of[50,100,200,500,1000,2000,5000,10000]){if(r<dmin*1.5||r>dmax)continue;const y=gy(r);if(y>maxY||y<hy+10)continue;
+      rcx.strokeStyle='rgba(255,255,255,.22)';rcx.lineWidth=1;rcx.setLineDash([3,7]);rcx.beginPath();rcx.moveTo(0,y);rcx.lineTo(W,y);rcx.stroke();
+      rcx.fillStyle='rgba(255,255,255,.7)';rcx.fillText(r<1000?r+' m':r/1000+' km',8,y-3)}
+    rcx.setLineDash([]);
+  }
   const placed=[];
   for(const it of shown){try{
     const isT=nav&&it===nav.target,want=st.on[it.k]||isT;let ok=false;
     if(want){const d=norm(it.b-st.heading);
       if(Math.abs(d)<hf+6){
         const x=px(d),ay=py(it.e);
-        const base=it.k==='sky'?ay-it.hh/2-16:hy+it.hh/2+14,dir=it.k==='sky'?-1:1,step=it.hh+6;
+        const ground=it.k!=='sky',base=ground?gy(it.d):ay-it.hh/2-16,step=it.hh+6;
         const fits=y=>!placed.some(p=>Math.abs(p.x-x)<(p.w+it.w)/2+6&&Math.abs(p.y-y)<(p.h+it.hh)/2+4);
         let lane=-1;
-        if(it.vis&&it.lane!=null&&fits(base+dir*it.lane*step))lane=it.lane; // keep the lane it had, to stop labels hopping
-        else for(let n=0;n<9;n++)if(fits(base+dir*n*step)){lane=n;break}
-        const y=base+dir*lane*step;
+        // sky tags stack upwards; ground tags nudge alternately down/up so they stay near their distance
+        const LN=ground?[0,1,-1,2,-2,3,-3,4]:[0,1,2,3,4,5,6,7,8],off_=n=>ground?LN[n]*step:-n*step;
+        if(it.vis&&it.lane!=null&&fits(base+off_(it.lane)))lane=it.lane; // keep the lane it had, to stop labels hopping
+        else for(let n=0;n<LN.length;n++)if(fits(base+off_(n))){lane=n;break}
+        const y=base+(lane>=0?off_(lane):0);
         if(lane>=0&&y>60&&y<maxY){ok=true;it.lane=lane;placed.push({x,y,w:it.w,h:it.hh});
           it.sy=it.vis&&it.sy!=null?it.sy+(y-it.sy)*glide:y;
           it.el.style.transform=`translate(${x}px,${it.sy}px)`;
@@ -599,9 +612,9 @@ function frame(){
           it.el.style.opacity=isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr}[it.k]*1000)*.45)}}}
     if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
   }catch(e){reportErr(e)}}
-  if(nav)drawRoute(W,H,px,py,hf,now);else if(rcDirty){rcx.clearRect(0,0,rc.width,rc.height);rcDirty=false}
+  if(nav)drawRoute(W,H,px,py,hf,now);
   // compass tape
-  const dpr=devicePixelRatio||1;if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
+  if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
   tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,W,46);tc.fillStyle='#fff';tc.strokeStyle='rgba(255,255,255,.7)';tc.textAlign='center';
   const span=hf+10;
   for(let a=Math.ceil((st.heading-span)/5)*5;a<=st.heading+span;a+=5){const d=norm(a-st.heading);if(Math.abs(d)>=89)continue;const x=px(d),deg5=((a%360)+360)%360;

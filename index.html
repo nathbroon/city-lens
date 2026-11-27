@@ -93,7 +93,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <button class="close" data-close aria-label="Close">×</button>
   <h2>Settings</h2>
   <div class="row"><label for="fov">Camera field of view<output id="fovO"></output></label><input type="range" id="fov" min="45" max="85" step="1"></div>
-  <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-40" max="40" step="1"></div>
+  <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If labels sit to one side of the real building, use compass correction to line one up; the rest will follow. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
 </div>
@@ -156,9 +156,11 @@ function onOri(e,abs){
   if(e.beta==null)return;
   const v=camVec(e.alpha||0,e.beta,e.gamma||0);
   if(isFinite(v.e))st.elevRaw=v.e;
-  if(e.webkitCompassHeading!=null){st.hRaw=avgH(e.webkitCompassHeading);st.src='compass';st.sensor=true}
-  else if(abs||e.absolute){gotAbs=true;st.hRaw=avgH(v.h);st.src='compass';st.sensor=true}
-  else if(!gotAbs){st.src='tilt only'}
+  st.motion=true;
+  const wch=e.webkitCompassHeading;
+  if(wch!=null&&isFinite(wch)&&wch>=0){if(st.src!=='compass')hBuf.length=0;st.hRaw=avgH(wch);st.src='compass';st.sensor=true}
+  else if(abs||e.absolute){if(st.src!=='compass')hBuf.length=0;gotAbs=true;st.hRaw=avgH(v.h);st.src='compass';st.sensor=true}
+  else if(!gotAbs&&e.alpha!=null){st.hRaw=avgH(v.h);st.src='gyro';st.sensor=true} // turns work, but north is unknown
 }
 function startOrientation(){
   addEventListener('deviceorientationabsolute',e=>onOri(e,true));
@@ -371,7 +373,8 @@ let lastS='';
 setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
   if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
-  if(!st.sensor)p.push('no compass: drag to look around');
+  if(st.src==='gyro')p.push('no compass: set north with compass correction');
+  else if(!st.sensor)p.push(st.motion?'no direction sensor: drag to look around':'no motion data: drag to look around');
   p.push(`${shown.filter(i=>i.vis).length} in view`);
   const L={hist:'history',sky:'skyline'};
   for(const k of['hist','sky']){if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
@@ -439,7 +442,7 @@ $('#go').addEventListener('click',async()=>{
     const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')note('Motion access declined. Drag to look around.')}}catch(e){}
   $('#intro').remove();$('#rot').classList.add('live');
   startOrientation();startCamera();startGeo();requestAnimationFrame(frame);
-  setTimeout(()=>{if(!st.sensor)note('No compass readings from this device, so drag to look around.')},4000);
+  setTimeout(()=>{if(st.src==='gyro')note('No compass on this device. Turning works, but use Settings → Compass correction to line one label up with its building.');else if(!st.sensor)note(st.motion?'No direction sensor found, so drag to look around.':'No motion data. Check Settings → Safari → Motion & Orientation Access, then reload.')},4000);
 });
 }
 </script>

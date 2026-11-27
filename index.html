@@ -17,6 +17,20 @@ video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #tExp svg{width:20px;height:20px}
 #tExp[aria-pressed=true]{background:#fff;color:#0b0f14}
 #layer{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#rc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lbl.tgt{z-index:3}.lbl.tgt .pill{border:2px solid #fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 55%,transparent),0 8px 22px rgba(0,0,0,.45)}
+.lbl.tgt .ic{animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 35%,transparent)}}
+#guide{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 76px);max-width:520px;margin:0 auto;display:none;grid-template-columns:52px minmax(0,1fr) 44px;align-items:center;gap:12px;background:rgba(10,14,20,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:10px 10px 10px 12px;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+body.nav #guide{display:grid}
+#gArrow{width:52px;height:52px;border-radius:50%;background:var(--gc,#fff);color:#0b1118;display:grid;place-items:center}
+#gArrow svg{width:30px;height:30px;transition:transform .15s linear}
+#gText b{display:block;font-size:16.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gText span{display:block;font-size:13px;opacity:.8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gStop{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:20px;cursor:pointer}
+body.nav #tExp{top:calc(env(safe-area-inset-top) + 160px)}
+body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
+.go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--c,#fff);color:#0b1118;font-weight:700;font-size:16px;cursor:pointer;margin:2px 0 14px}
 #horizon{position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.28);will-change:transform}
 .lbl{position:absolute;left:0;top:0;will-change:transform;display:none}
 .pill{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(var(--s,1));display:flex;align-items:center;gap:9px;white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:70vw;cursor:pointer;animation:pop .35s ease-out}
@@ -84,7 +98,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <body>
 <video id="cam" playsinline muted autoplay></video>
 <div id="fallback"></div>
-<div id="layer"><div id="horizon"></div></div>
+<div id="layer"><canvas id="rc"></canvas><div id="horizon"></div></div>
+<div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
 <div id="dist">
@@ -197,6 +212,7 @@ function useDemo(){if(st.lat!=null)return;st.demo=true;st.lat=56.1567;st.lon=10.
 
 /* ---------- data ---------- */
 function onMove(){
+  if(nav)navUpdate();
   if(!st.last||dist(st.lat,st.lon,st.last.lat,st.last.lon)>300) refetch();
   else if(!st.gpos||dist(st.lat,st.lon,st.gpos.lat,st.gpos.lon)>15) geom();
 }
@@ -409,6 +425,104 @@ const HISTICON=[
 [/tårn|tower|turm|\btour\b/i,'tower'],[/statue|monument|mindesmærke|skulptur|sculpture|memorial/i,'monument'],[/mølle|windmill|mill\b/i,'windmill'],
 [/gade|\bvej\b|street|road|plads|square|torv|kvarter|district|bydel|allé|\bgate\b/i,'street']];
 const iconFor=it=>it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);
+/* ---------- walking guidance ---------- */
+let nav=null,navBusy=false;
+const rc=$('#rc'),rcx=rc.getContext('2d');let rcDirty=false;
+const cardName=b=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(b/45)%8];
+const TURN={left:'Turn left',right:'Turn right','slight left':'Bear left','slight right':'Bear right','sharp left':'Sharp left','sharp right':'Sharp right',straight:'Go straight',uturn:'Turn around'};
+function stepText(x,tname){
+  const m=x.maneuver||{},on=x.name?` onto ${x.name}`:'';
+  if(m.type==='depart')return`Head ${cardName(m.bearing_after||0)}${x.name?' on '+x.name:''}`;
+  if(m.type==='arrive')return`Arrive at ${tname}`;
+  if(m.type==='roundabout'||m.type==='rotary')return`Take the roundabout${on}`;
+  if(m.type==='continue'||m.type==='new name')return`Continue${on}`;
+  return(TURN[m.modifier]||'Continue')+on;
+}
+function nearestIdx(pts,lat,lon,from,to){
+  const c=Math.cos(rad(lat));let bi=from,bd=Infinity;
+  for(let i=Math.max(0,from);i<Math.min(pts.length,to);i++){const dy=pts[i].lat-lat,dx=(pts[i].lon-lon)*c,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}
+  return bi;
+}
+function buildPath(coords){ // densify to ~4 m so the ground path and progress are smooth
+  const pts=[{lat:coords[0][1],lon:coords[0][0],s:0}];let cum=0;
+  for(let i=1;i<coords.length;i++){const[plo,pla]=coords[i-1],[lo,la]=coords[i],seg=dist(pla,plo,la,lo),n=Math.max(1,Math.ceil(seg/4));
+    for(let k=1;k<=n;k++){const f=k/n;pts.push({lat:pla+(la-pla)*f,lon:plo+(lo-plo)*f,s:cum+seg*f})}cum+=seg}
+  return{pts,total:cum};
+}
+async function routeTo(target,quiet){
+  if(navBusy||st.lat==null)return;navBusy=true;
+  const from={lat:st.lat,lon:st.lon};let path,steps=[],routed=false;
+  try{
+    const u=`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from.lon.toFixed(6)},${from.lat.toFixed(6)};${target.lon.toFixed(6)},${target.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`;
+    const r=await fetch(u,{signal:timeout(15000)});const j=await r.json();
+    if(j.code!=='Ok'||!j.routes?.length)throw new Error(j.code||'no route');
+    path=buildPath(j.routes[0].geometry.coordinates);routed=true;
+    for(const leg of j.routes[0].legs)for(const x of leg.steps){const[lo,la]=x.maneuver.location;const i=nearestIdx(path.pts,la,lo,0,path.pts.length);steps.push({s:path.pts[i].s,text:stepText(x,target.name),type:x.maneuver.type})}
+  }catch(e){
+    path=buildPath([[from.lon,from.lat],[target.lon,target.lat]]);
+    steps=[{s:path.total,text:`Arrive at ${target.name}`,type:'arrive'}];
+    if(!quiet)note('No walking route found, so showing a straight line.');
+  }
+  navBusy=false;
+  if(nav&&nav.target.id!==target.id&&quiet)return;
+  const keep=nav&&nav.target.id===target.id?nav.target:target;
+  nav={target:keep,pts:path.pts,total:path.total,steps,routed,idx:0,t:Date.now(),arrived:false};
+  document.body.classList.add('nav');document.body.style.setProperty('--gc',`var(--${keep.k})`);
+  $('#gArrow').style.background=`var(--${keep.k})`;
+  navUpdate();build();
+}
+function startNav(it){
+  const t=clean(it);t.el=null;
+  if(nav&&nav.target.el)nav.target.el.remove();
+  nav={target:t,pts:[{lat:st.lat,lon:st.lon,s:0},{lat:t.lat,lon:t.lon,s:dist(st.lat,st.lon,t.lat,t.lon)}],total:dist(st.lat,st.lon,t.lat,t.lon),steps:[],routed:false,idx:0,t:Date.now(),arrived:false};
+  document.body.classList.add('nav');$('#gArrow').style.background=`var(--${t.k})`;
+  $('#gText b').textContent='Finding a walking route…';$('#gText span').textContent=t.name;
+  openSheet('');build();routeTo(t,false);
+}
+function stopNav(){if(nav&&nav.target.el)nav.target.el.remove();nav=null;document.body.classList.remove('nav');build()}
+$('#gStop').onclick=stopNav;
+function navUpdate(){
+  if(!nav||st.lat==null)return;
+  const n=nav,i=nearestIdx(n.pts,st.lat,st.lon,n.idx-25,n.idx+250);
+  // if we jumped (or wandered), search the whole path once
+  let idx=i,off=dist(st.lat,st.lon,n.pts[i].lat,n.pts[i].lon);
+  if(off>30){idx=nearestIdx(n.pts,st.lat,st.lon,0,n.pts.length);off=dist(st.lat,st.lon,n.pts[idx].lat,n.pts[idx].lon)}
+  n.idx=idx;n.off=off;
+  const pos=n.pts[idx].s,left=Math.max(0,n.total-pos)+(n.routed?0:0),toT=dist(st.lat,st.lon,n.target.lat,n.target.lon);
+  if((left<15||toT<15)&&!n.arrived){n.arrived=true;$('#gText b').textContent=`You've arrived`;$('#gText span').textContent=n.target.name;note(`You've arrived at ${n.target.name}.`);setTimeout(()=>{if(nav===n)stopNav()},8000);return}
+  if(n.arrived)return;
+  if(n.routed&&off>35&&Date.now()-n.t>20000){n.t=Date.now();note('Off the route, finding a new one…');routeTo(n.target,true)}
+  const next=n.steps.find(x=>x.s>pos+4&&x.type!=='depart')||n.steps[n.steps.length-1];
+  const ahead=next?next.s-pos:left;
+  $('#gText b').textContent=next?(ahead<15?'Now: ':`In ${fmtD(ahead)}: `)+next.text:`Head towards ${n.target.name}`;
+  $('#gText span').textContent=`${fmtD(left)} · ${Math.max(1,Math.round(left/80))} min walk${n.routed?'':' (straight line)'} · ${n.target.name}`;
+}
+function drawRoute(W,H,px,py,hf,now){
+  const dpr=devicePixelRatio||1;if(rc.width!==Math.round(W*dpr)||rc.height!==Math.round(H*dpr)){rc.width=Math.round(W*dpr);rc.height=Math.round(H*dpr)}
+  rcx.setTransform(dpr,0,0,dpr,0,0);rcx.clearRect(0,0,W,H);rcDirty=true;
+  const n=nav;if(!n||st.lat==null)return;
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--'+n.target.k).trim()||'#fff';
+  // project the path ahead onto the ground plane
+  const pos=n.pts[n.idx].s,seg=[];let cur=[];
+  for(let i=n.idx;i<n.pts.length&&n.pts[i].s-pos<350;i++){
+    const p=n.pts[i],d=dist(st.lat,st.lon,p.lat,p.lon),rel=norm(bear(st.lat,st.lon,p.lat,p.lon)-st.heading);
+    if(d<3||Math.abs(rel)>70){if(cur.length>1)seg.push(cur);cur=[];continue}
+    cur.push([px(rel),py(deg(Math.atan2(-EYE,d))),d]);
+  }
+  if(cur.length>1)seg.push(cur);
+  rcx.lineCap='round';rcx.lineJoin='round';
+  for(const c of seg){
+    rcx.beginPath();c.forEach(([x,y],k)=>k?rcx.lineTo(x,y):rcx.moveTo(x,y));
+    rcx.strokeStyle='rgba(0,0,0,.35)';rcx.lineWidth=16;rcx.setLineDash([]);rcx.stroke();
+    rcx.strokeStyle='rgba(255,255,255,.9)';rcx.lineWidth=11;rcx.stroke();
+    rcx.strokeStyle=col;rcx.lineWidth=7;rcx.setLineDash([14,12]);rcx.lineDashOffset=-(now/40)%26;rcx.stroke();
+  }
+  rcx.setLineDash([]);
+  // direction to a point ~20 m along the route turns the card's arrow
+  const la=n.pts.find(p=>p.s>pos+20)||n.pts[n.pts.length-1];
+  const rel=norm(bear(st.lat,st.lon,la.lat,la.lon)-st.heading);
+  $('#gArrow svg').style.transform=`rotate(${rel.toFixed(1)}deg)`;
+}
 /* ---------- labels ---------- */
 const layer=$('#layer');let shown=[];
 function geom(){
@@ -421,8 +535,10 @@ function geom(){
   const food=st.items.filter(i=>i.k==='food'&&i.d<=st.fr*1000&&(st.ff==='all'||i.cat===st.ff)&&!(st.openNow&&i.os&&!i.os.open)).sort((a,b)=>a.d-b.d).slice(0,40);
   $('#nHist').textContent=hist.length;$('#nSky').textContent=sky.length;$('#nFood').textContent=food.length;
   shown=[...sky,...food,...hist];
+  if(nav){const t=nav.target;t.d=dist(st.lat,st.lon,t.lat,t.lon);t.b=bear(st.lat,st.lon,t.lat,t.lon);t.e=t.k==='sky'?deg(Math.atan2((t.h||30)-EYE,Math.max(t.d,20))):0;
+    shown=[t,...shown.filter(i=>i.id!==t.id)]}
   for(const it of shown){
-    if(!it.el){it.el=document.createElement('div');it.el.className='lbl '+it.k;
+    if(!it.el){it.el=document.createElement('div');it.el.className='lbl '+it.k+(nav&&it===nav.target?' tgt':'');
       it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><i class="ic">'+svgIcon(iconFor(it))+'</i><div class="tx"><b></b><span></span></div></div>';
       it.el.querySelector('b').textContent=it.name;it.el.querySelector('.pill').addEventListener('click',()=>openInfo(it));layer.appendChild(it.el)}
     if(it.k==='food'){const sp=it.el.querySelector('span');sp.textContent=`${it.cuisine||it.kind} · ${fmtD(it.d)}`;
@@ -430,10 +546,10 @@ function geom(){
     else it.el.querySelector('span').textContent=it.k==='sky'?`${it.kind} · ${fmtD(it.d)}${it.known?' · '+Math.round(it.h)+' m':''}`:fmtD(it.d)+' '+cardOf(it.b);
   }
   for(const el of layer.querySelectorAll('.lbl'))el.style.display='none';
-  for(const it of shown){const far=Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
+  for(const it of shown){const far=nav&&it===nav.target?0:Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
     it.el.style.setProperty('--s',it.sc);it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth*it.sc;it.hh=p.offsetHeight*it.sc;it.el.style.display='none';it.vis=false}
 }
-function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;geom()}
+function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;if(nav)nav.target.el=null;geom()}
 
 /* ---------- render ---------- */
 // Pinhole focal length in CSS px, allowing for how object-fit:cover crops the camera image
@@ -465,7 +581,7 @@ function frame(){
   if(fb.style.display==='block')fb.style.setProperty('--hy',Math.round(hy)+'px');
   const placed=[];
   for(const it of shown){try{
-    const want=st.on[it.k];let ok=false;
+    const isT=nav&&it===nav.target,want=st.on[it.k]||isT;let ok=false;
     if(want){const d=norm(it.b-st.heading);
       if(Math.abs(d)<hf+6){
         const x=px(d),ay=py(it.e);
@@ -479,9 +595,10 @@ function frame(){
           it.sy=it.vis&&it.sy!=null?it.sy+(y-it.sy)*glide:y;
           it.el.style.transform=`translate(${x}px,${it.sy}px)`;
           if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-it.sy-it.hh/2)+'px'}
-          it.el.style.opacity=it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr}[it.k]*1000)*.45)}}}
+          it.el.style.opacity=isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr}[it.k]*1000)*.45)}}}
     if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
   }catch(e){reportErr(e)}}
+  if(nav)drawRoute(W,H,px,py,hf,now);else if(rcDirty){rcx.clearRect(0,0,rc.width,rc.height);rcDirty=false}
   // compass tape
   const dpr=devicePixelRatio||1;if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
   tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,W,46);tc.fillStyle='#fff';tc.strokeStyle='rgba(255,255,255,.7)';tc.textAlign='center';
@@ -550,14 +667,15 @@ async function openInfo(it){
      <div class="meta">${esc(it.kind)}${it.cuisine?' · '+esc(it.cuisine):''} · ${esc(where)}</div>
      ${os?`<p class="${os.open?'open':'closed'}">${os.open?'Open now'+(os.until?' until '+esc(os.until):''):'Closed now'}</p>`:''}
      ${it.oh?`<p class="hint">Hours: ${esc(it.oh)}</p>`:'<p class="hint">No opening hours listed.</p>'}
+     <button class="go" id="goBtn">${svgIcon('pin')} Guide me there</button>
      ${it.addr?`<p>${esc(it.addr)}</p>`:''}${it.tel?`<p>Phone: ${esc(it.tel)}</p>`:''}
      <p><a href="${esc(dir)}" target="_blank" rel="noopener">Walking directions</a>${web?` · <a href="${esc(web)}" target="_blank" rel="noopener">Website</a>`:''} · <a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
-    openSheet('info');return}
+    openSheet('info');$('#goBtn').onclick=()=>startNav(it);return}
   const sub=it.k==='sky'?`${esc(it.kind)} · ${where}${it.known?' · '+Math.round(it.h)+' m tall':' · height estimated'}`:esc(where);
-  body.className=it.k;body.innerHTML=`<h2><i class="ic">${svgIcon(iconFor(it))}</i>${esc(it.name)}</h2><div class="meta">${sub}</div><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
+  body.className=it.k;body.innerHTML=`<h2><i class="ic">${svgIcon(iconFor(it))}</i>${esc(it.name)}</h2><div class="meta">${sub}</div><button class="go" id="goBtn">${svgIcon('pin')} Guide me there</button><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
    <p>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Read on Wikipedia</a> · `:''}${it.osm?`<a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">View on OpenStreetMap</a>`:''}</p>
    ${it.k==='sky'?'<p class="hint">Distant landmarks can be hidden behind nearer buildings; the label marks where it stands.</p>':''}`;
-  openSheet('info');
+  openSheet('info');$('#goBtn').onclick=()=>startNav(it);
   if(!link)return;
   try{const j=await(await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`)).json();
     const sum=$('#sum');if(!sum)return;sum.innerHTML='';

@@ -63,7 +63,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #go{min-height:54px;border-radius:27px;border:0;background:#fff;color:#0b0f14;font-weight:700;font-size:17px;cursor:pointer}
 #intro small{display:block;margin-top:14px;opacity:.6;font-size:13px}
 #rot{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.8);padding:24px;font-size:17px}
-@media (orientation:landscape) and (max-height:500px){#rot.live{display:flex}}
+@media (orientation:landscape) and (max-height:500px),(orientation:landscape) and (pointer:coarse){#rot.live{display:flex}}
 #toast{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
@@ -112,7 +112,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <button id="go">Start lens</button>
   <small>Needs camera, location and motion access. Hold the phone upright.</small>
 </div>
-<div id="rot">Turn your phone upright. The lens works in portrait.</div>
+<div id="rot">Turn your device upright. The lens works in portrait, with the camera facing the view.</div>
 <div id="toast"></div>
 
 <script>
@@ -135,6 +135,10 @@ const fmtD=m=>m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(m<10000?1:0)
 const CARD=['N','NE','E','SE','S','SW','W','NW'];
 const cardOf=b=>CARD[Math.round(b/45)%8];
 
+let lastErr='';
+function reportErr(e){const m=String(e&&e.message||e);if(m!==lastErr){lastErr=m;note('Something went wrong: '+m)}}
+addEventListener('error',e=>reportErr(e.error||e.message));
+addEventListener('unhandledrejection',e=>reportErr(e.reason));
 let toastT;
 function note(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),4200)}
 
@@ -147,11 +151,11 @@ function camVec(a,b,g){a=rad(a);b=rad(b);g=rad(g);
   return {h:(deg(Math.atan2(E,N))+360)%360,e:deg(Math.asin(Math.max(-1,Math.min(1,U))))}}
 let gotAbs=false;
 // circular moving average of the last few compass readings
-const hBuf=[];function avgH(h){hBuf.push(h);if(hBuf.length>10)hBuf.shift();let x=0,y=0;for(const a of hBuf){x+=Math.cos(rad(a));y+=Math.sin(rad(a))}return(deg(Math.atan2(y,x))+360)%360}
+const hBuf=[];function avgH(h){if(!isFinite(h))return st.hRaw;hBuf.push(h);if(hBuf.length>10)hBuf.shift();let x=0,y=0;for(const a of hBuf){x+=Math.cos(rad(a));y+=Math.sin(rad(a))}return(deg(Math.atan2(y,x))+360)%360}
 function onOri(e,abs){
   if(e.beta==null)return;
   const v=camVec(e.alpha||0,e.beta,e.gamma||0);
-  st.elevRaw=v.e;
+  if(isFinite(v.e))st.elevRaw=v.e;
   if(e.webkitCompassHeading!=null){st.hRaw=avgH(e.webkitCompassHeading);st.src='compass';st.sensor=true}
   else if(abs||e.absolute){gotAbs=true;st.hRaw=avgH(v.h);st.src='compass';st.sensor=true}
   else if(!gotAbs){st.src='tilt only'}
@@ -176,26 +180,28 @@ function useDemo(){if(st.lat!=null)return;st.demo=true;st.lat=56.1567;st.lon=10.
 /* ---------- data ---------- */
 function onMove(){
   if(!st.last||dist(st.lat,st.lon,st.last.lat,st.last.lon)>300) refetch();
-  else geom();
+  else if(!st.gpos||dist(st.lat,st.lon,st.gpos.lat,st.gpos.lon)>15) geom();
 }
 const load={hist:'',sky:''},seq={hist:0,sky:0},FETCHERS={};
 const timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const bucket=r=>r<=5?5:r<=10?10:20;let sfr=0;
-const cacheKey=(k,lat,lon)=>`cl2:${k}:${k==='hist'?st.lang:sfr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
+const cacheKey=(k,lat,lon)=>`cl3:${k}:${k==='hist'?st.lang:sfr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
 function refetch(){
   if(st.lat==null)return;st.last={lat:st.lat,lon:st.lon};
   loadLayer('hist');loadLayer('sky');
 }
 function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build()}
+// plain copy of an item without on-screen state, so cached data never carries stale DOM fields
+const clean=({k,id,osm,name,kind,h,known,lat,lon,wiki,lang})=>({k,id,osm,name,kind,h,known,lat,lon,wiki,lang});
 async function loadLayer(k){
   if(k==='sky')sfr=Math.max(sfr,bucket(st.sr));
   const my=++seq[k],lat=st.lat,lon=st.lon,key=cacheKey(k,lat,lon);
-  try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5){apply(k,c.items);load[k]='';return}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5&&c.items.length){apply(k,c.items.map(clean));load[k]='';return}}catch(e){}
   load[k]='loading';
   try{
-    const items=await FETCHERS[k](lat,lon);if(my!==seq[k])return;
-    load[k]='';apply(k,items);
-    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),items}))}catch(e){}
+    const items=await FETCHERS[k](lat,lon,part=>{if(my===seq[k])apply(k,part.map(clean))});if(my!==seq[k])return;
+    const store=items.map(clean);load[k]='';apply(k,items.map(clean));
+    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),items:store}))}catch(e){}
     if(!items.length)note(k==='hist'?'No Wikipedia articles found nearby.':'No named landmarks found nearby. Try a bigger skyline radius.');
   }catch(e){
     if(my!==seq[k])return;load[k]='error';
@@ -251,11 +257,18 @@ SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang}" } } LIMIT 3
     return{k:'sky',id:'q'+b.item.value.split('/').pop(),name,kind,h:h||def,known:!!h,lat:+m[2],lon:+m[1],wiki:art?st.lang+':'+art:''};
   }).filter(Boolean);
 }
-async function fetchSky(lat,lon){
-  const[o,w]=await Promise.allSettled([fromOverpass(lat,lon),fromWikidata(lat,lon)]);
+async function fetchSky(lat,lon,partial){
+  // show whichever source answers first, then merge in the other
+  let osm=[],wd=[];
+  const po=fromOverpass(lat,lon).then(v=>{osm=v;if(partial)partial(mergeSky(osm,wd))});
+  const pw=fromWikidata(lat,lon).then(v=>{wd=v;if(partial)partial(mergeSky(osm,wd))});
+  const[o,w]=await Promise.allSettled([po,pw]);
   if(o.status==='rejected'&&w.status==='rejected')throw o.reason;
+  return mergeSky(osm,wd);
+}
+function mergeSky(osm,wd){
   const best=new Map();
-  for(const it of[...(o.value||[]),...(w.value||[])]){
+  for(const it0 of[...osm,...wd]){const it=clean(it0);
     const key=it.name.toLowerCase(),prev=best.get(key);
     if(!prev){best.set(key,it);continue}
     // merge: keep OSM position, take a known height and a Wikipedia link from whichever source has them
@@ -284,6 +297,7 @@ function kindOf(t){
 /* ---------- labels ---------- */
 const layer=$('#layer');let shown=[];
 function geom(){
+  st.gpos={lat:st.lat,lon:st.lon};
   for(const it of st.items){it.d=dist(st.lat,st.lon,it.lat,it.lon);it.b=bear(st.lat,st.lon,it.lat,it.lon);
     it.e=it.k==='sky'?deg(Math.atan2(it.h-EYE,Math.max(it.d,20))):0;it.score=it.k==='sky'?it.e:-it.d}
   const hist=st.items.filter(i=>i.k==='hist'&&i.d<=st.hr*1000&&i.d>8).sort((a,b)=>a.d-b.d).slice(0,40);
@@ -317,6 +331,8 @@ function frame(){
   // adaptive smoothing: tiny wobbles are damped hard, real turns follow quickly
   if(st.hRaw!=null){const dd=norm(st.hRaw+st.off-st.heading),ad=Math.abs(dd),tau=ad<1.5?.7:ad<5?.35:ad<15?.15:.06;
     st.heading=(st.heading+dd*(1-Math.exp(-dt/tau))+360)%360}
+  if(!isFinite(st.heading))st.heading=isFinite(st.hRaw)?st.hRaw:0;
+  if(!isFinite(st.elev))st.elev=0;
   if(st.elevRaw!=null){const de=st.elevRaw-st.elev,tau=Math.abs(de)<1.5?.5:.15;st.elev+=de*(1-Math.exp(-dt/tau))}
   const glide=1-Math.exp(-dt/.14);
   const W=innerWidth,H=innerHeight,f=focal(W,H),hf=deg(Math.atan(W/2/f));st.hf=hf;
@@ -324,7 +340,7 @@ function frame(){
   const hy=py(0);
   $('#horizon').style.transform=`translateY(${hy}px)`;
   const placed=[];
-  for(const it of shown){
+  for(const it of shown){try{
     const want=st.on[it.k];let ok=false;
     if(want){const d=norm(it.b-st.heading);
       if(Math.abs(d)<hf+6){
@@ -341,7 +357,7 @@ function frame(){
           if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-it.sy-it.hh/2)+'px'}
           it.el.style.opacity=it.k==='hist'?Math.max(.55,1-it.d/(st.hr*1000)*.5):1}}}
     if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
-  }
+  }catch(e){reportErr(e)}}
   // compass tape
   const dpr=devicePixelRatio||1;if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
   tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,W,46);tc.fillStyle='#fff';tc.strokeStyle='rgba(255,255,255,.7)';tc.textAlign='center';
@@ -355,7 +371,8 @@ let lastS='';
 setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
   if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
-  if(!st.sensor)p.push('drag to look around');
+  if(!st.sensor)p.push('no compass: drag to look around');
+  p.push(`${shown.filter(i=>i.vis).length} in view`);
   const L={hist:'history',sky:'skyline'};
   for(const k of['hist','sky']){if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
   const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
@@ -422,6 +439,7 @@ $('#go').addEventListener('click',async()=>{
     const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')note('Motion access declined. Drag to look around.')}}catch(e){}
   $('#intro').remove();$('#rot').classList.add('live');
   startOrientation();startCamera();startGeo();requestAnimationFrame(frame);
+  setTimeout(()=>{if(!st.sensor)note('No compass readings from this device, so drag to look around.')},4000);
 });
 }
 </script>

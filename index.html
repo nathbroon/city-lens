@@ -36,7 +36,13 @@ button,select{font:inherit;color:inherit}
 .tog small{font-weight:500;opacity:.75}
 .icon{width:46px;padding:0;justify-content:center}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#credit{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));font-size:10.5px;opacity:.6;text-shadow:0 1px 2px #000;pointer-events:none}
+#dist{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+.dr{display:grid;grid-template-columns:76px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600}
+.dr span{display:flex;align-items:center;gap:7px}.dr span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.dr input{width:100%;accent-color:var(--c);height:32px}
+.dr output{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.dr.off{display:none}
+#credit{position:fixed;right:8px;bottom:calc(var(--panel,170px) + env(safe-area-inset-bottom));font-size:10.5px;opacity:.6;text-shadow:0 1px 2px #000;pointer-events:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#121820;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;z-index:5;-webkit-user-select:text;user-select:text}
 .sheet.open{transform:none}
 .sheet h2{font-size:22px;line-height:1.15;margin:2px 40px 6px 0;text-wrap:balance}
@@ -69,6 +75,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <div id="layer"><div id="horizon"></div></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
+<div id="dist">
+  <label class="dr hist" id="dHist"><span>History</span><input type="range" id="hrS" min="0" max="100" step="1" aria-label="History distance"><output id="hrO"></output></label>
+  <label class="dr sky" id="dSky"><span>Skyline</span><input type="range" id="srS" min="0" max="100" step="1" aria-label="Skyline distance"><output id="srO"></output></label>
+</div>
 <div id="credit">© OpenStreetMap contributors · Wikipedia</div>
 
 <div id="bar">
@@ -84,8 +94,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <h2>Settings</h2>
   <div class="row"><label for="fov">Camera field of view<output id="fovO"></output></label><input type="range" id="fov" min="45" max="85" step="1"></div>
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-40" max="40" step="1"></div>
-  <div class="row"><label for="hr">History radius</label><select id="hr"><option value="1">1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option></select></div>
-  <div class="row"><label for="sr">Skyline radius</label><select id="sr"><option value="3">3 km</option><option value="8">8 km</option><option value="15">15 km</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If labels sit to one side of the real building, use compass correction to line one up; the rest will follow. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
 </div>
@@ -138,12 +146,14 @@ function camVec(a,b,g){a=rad(a);b=rad(b);g=rad(g);
   const U=-(Math.cos(b)*Math.cos(g));
   return {h:(deg(Math.atan2(E,N))+360)%360,e:deg(Math.asin(Math.max(-1,Math.min(1,U))))}}
 let gotAbs=false;
+// circular moving average of the last few compass readings
+const hBuf=[];function avgH(h){hBuf.push(h);if(hBuf.length>10)hBuf.shift();let x=0,y=0;for(const a of hBuf){x+=Math.cos(rad(a));y+=Math.sin(rad(a))}return(deg(Math.atan2(y,x))+360)%360}
 function onOri(e,abs){
   if(e.beta==null)return;
   const v=camVec(e.alpha||0,e.beta,e.gamma||0);
-  st.elev=v.e;
-  if(e.webkitCompassHeading!=null){st.hRaw=e.webkitCompassHeading;st.src='compass';st.sensor=true}
-  else if(abs||e.absolute){gotAbs=true;st.hRaw=v.h;st.src='compass';st.sensor=true}
+  st.elevRaw=v.e;
+  if(e.webkitCompassHeading!=null){st.hRaw=avgH(e.webkitCompassHeading);st.src='compass';st.sensor=true}
+  else if(abs||e.absolute){gotAbs=true;st.hRaw=avgH(v.h);st.src='compass';st.sensor=true}
   else if(!gotAbs){st.src='tilt only'}
 }
 function startOrientation(){
@@ -170,13 +180,15 @@ function onMove(){
 }
 const load={hist:'',sky:''},seq={hist:0,sky:0},FETCHERS={};
 const timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
-const cacheKey=(k,lat,lon)=>`cl2:${k}:${k==='hist'?st.lang:st.sr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
+const bucket=r=>r<=5?5:r<=10?10:20;let sfr=0;
+const cacheKey=(k,lat,lon)=>`cl2:${k}:${k==='hist'?st.lang:sfr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
 function refetch(){
   if(st.lat==null)return;st.last={lat:st.lat,lon:st.lon};
   loadLayer('hist');loadLayer('sky');
 }
 function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build()}
 async function loadLayer(k){
+  if(k==='sky')sfr=Math.max(sfr,bucket(st.sr));
   const my=++seq[k],lat=st.lat,lon=st.lon,key=cacheKey(k,lat,lon);
   try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5){apply(k,c.items);load[k]='';return}}catch(e){}
   load[k]='loading';
@@ -192,7 +204,7 @@ async function loadLayer(k){
   }
 }
 async function fetchHist(lat,lon){
-  const u=`https://${st.lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=10000&gslimit=100&format=json&origin=*`;
+  const u=`https://${st.lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=10000&gslimit=500&format=json&origin=*`;
   const r=await fetch(u,{signal:timeout(15000)});if(!r.ok)throw new Error(r.status);
   const j=await r.json();
   return(j.query?.geosearch||[]).map(g=>({k:'hist',id:'w'+g.pageid,name:g.title,lat:g.lat,lon:g.lon,lang:st.lang}));
@@ -201,7 +213,7 @@ FETCHERS.hist=fetchHist;
 const OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 function bbox(lat,lon,m){const dl=m/111320,dn=m/(111320*Math.cos(rad(lat)));return[lat-dl,lon-dn,lat+dl,lon+dn].map(v=>v.toFixed(5)).join(',')}
 async function fromOverpass(lat,lon){
-  const R=st.sr*1000;
+  const R=sfr*1000;
   const q=`[out:json][timeout:20][bbox:${bbox(lat,lon,R)}];(
 nwr["man_made"~"^(tower|mast|chimney|lighthouse|water_tower|communications_tower|windmill)$"]["name"];
 nwr["building"~"^(church|cathedral|chapel)$"]["name"];
@@ -225,7 +237,7 @@ const WD={Q16970:['Church',30],Q2977:['Cathedral',60],Q12518:['Tower',30],Q39715
 async function fromWikidata(lat,lon){
   const lang=st.lang==='en'?'en,da':st.lang+',en';
   const q=`SELECT ?item ?itemLabel ?loc ?h ?type ?article WHERE {
-SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral ; wikibase:radius "${st.sr}" . }
+SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral ; wikibase:radius "${sfr}" . }
 VALUES ?type { ${Object.keys(WD).map(k=>'wd:'+k).join(' ')} } ?item wdt:P31 ?type .
 OPTIONAL { ?item wdt:P2048 ?h } OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://${st.lang}.wikipedia.org/> }
 SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang}" } } LIMIT 300`;
@@ -297,10 +309,16 @@ function focal(W,H){
   if(camOk&&vw&&vh){const s=Math.max(W/vw,H/vh);return Math.max(vw,vh)/2/t*s}
   return Math.max(W,H)/2/t;
 }
+let lastT=performance.now(),maxY=innerHeight-200;
 const tape=$('#tape'),tc=tape.getContext('2d');
 function frame(){
   requestAnimationFrame(frame);
-  if(st.hRaw!=null)st.heading=(st.heading+norm(st.hRaw+st.off-st.heading)*.18+360)%360;
+  const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  // adaptive smoothing: tiny wobbles are damped hard, real turns follow quickly
+  if(st.hRaw!=null){const dd=norm(st.hRaw+st.off-st.heading),ad=Math.abs(dd),tau=ad<1.5?.7:ad<5?.35:ad<15?.15:.06;
+    st.heading=(st.heading+dd*(1-Math.exp(-dt/tau))+360)%360}
+  if(st.elevRaw!=null){const de=st.elevRaw-st.elev,tau=Math.abs(de)<1.5?.5:.15;st.elev+=de*(1-Math.exp(-dt/tau))}
+  const glide=1-Math.exp(-dt/.14);
   const W=innerWidth,H=innerHeight,f=focal(W,H),hf=deg(Math.atan(W/2/f));st.hf=hf;
   const px=d=>W/2+f*Math.tan(rad(d)), py=e=>H/2-f*Math.tan(rad(Math.max(-80,Math.min(80,e-st.elev))));
   const hy=py(0);
@@ -311,11 +329,16 @@ function frame(){
     if(want){const d=norm(it.b-st.heading);
       if(Math.abs(d)<hf+6){
         const x=px(d),ay=py(it.e);
-        let y=it.k==='sky'?ay-it.hh/2-16:hy+it.hh/2+14,dir=it.k==='sky'?-1:1,n=0;
-        while(n<9&&placed.some(p=>Math.abs(p.x-x)<(p.w+it.w)/2+6&&Math.abs(p.y-y)<(p.h+it.hh)/2+4)){y+=dir*(it.hh+6);n++}
-        if(n<9&&y>60&&y<H-80){ok=true;placed.push({x,y,w:it.w,h:it.hh});
-          it.el.style.transform=`translate(${x}px,${y}px)`;
-          if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-y-it.hh/2)+'px'}
+        const base=it.k==='sky'?ay-it.hh/2-16:hy+it.hh/2+14,dir=it.k==='sky'?-1:1,step=it.hh+6;
+        const fits=y=>!placed.some(p=>Math.abs(p.x-x)<(p.w+it.w)/2+6&&Math.abs(p.y-y)<(p.h+it.hh)/2+4);
+        let lane=-1;
+        if(it.vis&&it.lane!=null&&fits(base+dir*it.lane*step))lane=it.lane; // keep the lane it had, to stop labels hopping
+        else for(let n=0;n<9;n++)if(fits(base+dir*n*step)){lane=n;break}
+        const y=base+dir*lane*step;
+        if(lane>=0&&y>60&&y<maxY){ok=true;it.lane=lane;placed.push({x,y,w:it.w,h:it.hh});
+          it.sy=it.vis&&it.sy!=null?it.sy+(y-it.sy)*glide:y;
+          it.el.style.transform=`translate(${x}px,${it.sy}px)`;
+          if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-it.sy-it.hh/2)+'px'}
           it.el.style.opacity=it.k==='hist'?Math.max(.55,1-it.d/(st.hr*1000)*.5):1}}}
     if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
   }
@@ -341,7 +364,7 @@ setInterval(()=>{
 /* ---------- drag fallback (desktop / no compass) ---------- */
 let drag=null;
 layer.addEventListener('pointerdown',e=>{if(!st.sensor&&(e.target===layer||e.target.id==='horizon'))drag={x:e.clientX,y:e.clientY,h:st.heading,e:st.elev}});
-addEventListener('pointermove',e=>{if(!drag||st.sensor)return;const k=2*(st.hf||30)/innerWidth;st.heading=(drag.h-(e.clientX-drag.x)*k+360)%360;st.elev=Math.max(-30,Math.min(40,drag.e+(e.clientY-drag.y)*k))});
+addEventListener('pointermove',e=>{if(!drag||st.sensor)return;const k=2*(st.hf||30)/innerWidth;st.heading=(drag.h-(e.clientX-drag.x)*k+360)%360;st.elevRaw=null;st.elev=Math.max(-30,Math.min(40,drag.e+(e.clientY-drag.y)*k))});
 addEventListener('pointerup',()=>drag=null);
 addEventListener('keydown',e=>{if(st.sensor)return;if(e.key==='ArrowLeft')st.heading=(st.heading+355)%360;if(e.key==='ArrowRight')st.heading=(st.heading+5)%360});
 
@@ -368,18 +391,31 @@ async function openInfo(it){
 
 /* ---------- controls ---------- */
 function syncTog(){for(const[k,id]of[['hist','#tHist'],['sky','#tSky']])$(id).setAttribute('aria-pressed',st.on[k])}
-$('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();save()};
-$('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();save()};
+$('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
+$('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
 $('#tSet').onclick=()=>openSheet('settings');
 const fov=$('#fov'),off=$('#off');
 const showSet=()=>{$('#fovO').textContent=st.cfov+'°';$('#offO').textContent=(st.off>0?'+':'')+st.off+'°'};
-fov.value=st.cfov;off.value=st.off;$('#hr').value=st.hr;$('#sr').value=st.sr;$('#lang').value=st.lang;showSet();syncTog();
+fov.value=st.cfov;off.value=st.off;$('#lang').value=st.lang;showSet();syncTog();
 fov.oninput=()=>{st.cfov=+fov.value;showSet();save()};
 off.oninput=()=>{st.off=+off.value;showSet();save()};
-$('#hr').onchange=e=>{st.hr=+e.target.value;save();geom()};
-$('#sr').onchange=e=>{st.sr=+e.target.value;save();st.last=null;refetch()};
+// distance sliders on a log scale: history 0.2–10 km, skyline 1–20 km
+const HR=[.2,10],SR=[1,20];
+const toKm=(v,[a,b])=>a*(b/a)**(v/100),toV=(km,[a,b])=>Math.round(100*Math.log(km/a)/Math.log(b/a));
+const fmtKm=km=>km<1?Math.round(km*1000/50)*50+' m':(km<10?km.toFixed(1):Math.round(km))+' km';
+const hrS=$('#hrS'),srS=$('#srS');
+function showDist(){$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);
+  $('#dHist').classList.toggle('off',!st.on.hist);$('#dSky').classList.toggle('off',!st.on.sky);
+  const r=$('#dist').getBoundingClientRect();maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
+hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);
+let geomT;const soon=()=>{clearTimeout(geomT);geomT=setTimeout(()=>{if(st.items.length)geom()},60)};
+hrS.oninput=()=>{st.hr=+toKm(+hrS.value,HR).toFixed(2);showDist();soon()};
+srS.oninput=()=>{st.sr=+toKm(+srS.value,SR).toFixed(1);showDist();soon()};
+hrS.onchange=save;
+srS.onchange=()=>{save();if(bucket(st.sr)>sfr&&st.lat!=null)loadLayer('sky')};
+showDist();
 $('#lang').onchange=e=>{st.lang=e.target.value;save();st.last=null;refetch()};
-addEventListener('resize',()=>{if(st.items.length)geom()});
+addEventListener('resize',()=>{showDist();if(st.items.length)geom()});
 
 $('#go').addEventListener('click',async()=>{
   try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){

@@ -116,9 +116,9 @@ const norm=d=>((d%360)+540)%360-180;
 const EYE=1.6;
 
 const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
-  items:[],last:null,busy:false,
+  items:[],last:null,
   on:{hist:true,sky:true},fov:55,off:0,hr:2,sr:8,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
-try{Object.assign(st,JSON.parse(localStorage.getItem('cityLens')||'{}'),{items:[],last:null,busy:false,hRaw:null,sensor:false})}catch(e){}
+try{Object.assign(st,JSON.parse(localStorage.getItem('cityLens')||'{}'),{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
 const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({on:st.on,fov:st.fov,off:st.off,hr:st.hr,sr:st.sr,lang:st.lang}))}catch(e){}};
 
 function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*6371e3*Math.asin(Math.sqrt(h))}
@@ -168,23 +168,40 @@ function onMove(){
   if(!st.last||dist(st.lat,st.lon,st.last.lat,st.last.lon)>300) refetch();
   else geom();
 }
-async function refetch(){
-  if(st.busy||st.lat==null)return;st.busy=true;st.last={lat:st.lat,lon:st.lon};
-  const[h,s]=await Promise.allSettled([fetchHist(st.lat,st.lon),fetchSky(st.lat,st.lon)]);
-  if(h.status==='rejected')note('Could not reach Wikipedia.');
-  if(s.status==='rejected')note('Could not reach OpenStreetMap. Try again in a minute.');
-  st.items=[...(h.value||[]),...(s.value||[])];
-  st.busy=false;build();
+const load={hist:'',sky:''},seq={hist:0,sky:0},FETCHERS={};
+const timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+const cacheKey=(k,lat,lon)=>`cl:${k}:${k==='hist'?st.lang:st.sr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
+function refetch(){
+  if(st.lat==null)return;st.last={lat:st.lat,lon:st.lon};
+  loadLayer('hist');loadLayer('sky');
+}
+function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build()}
+async function loadLayer(k){
+  const my=++seq[k],lat=st.lat,lon=st.lon,key=cacheKey(k,lat,lon);
+  try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5){apply(k,c.items);load[k]='';return}}catch(e){}
+  load[k]='loading';
+  try{
+    const items=await FETCHERS[k](lat,lon);if(my!==seq[k])return;
+    load[k]='';apply(k,items);
+    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),items}))}catch(e){}
+    if(!items.length)note(k==='hist'?'No Wikipedia articles found nearby.':'No named landmarks found nearby. Try a bigger skyline radius.');
+  }catch(e){
+    if(my!==seq[k])return;load[k]='error';
+    note(k==='hist'?'Could not reach Wikipedia. Retrying shortly.':'OpenStreetMap is busy. Retrying shortly.');
+    setTimeout(()=>{if(my===seq[k])loadLayer(k)},15000);
+  }
 }
 async function fetchHist(lat,lon){
   const u=`https://${st.lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=10000&gslimit=100&format=json&origin=*`;
-  const j=await(await fetch(u)).json();
+  const r=await fetch(u,{signal:timeout(15000)});if(!r.ok)throw new Error(r.status);
+  const j=await r.json();
   return(j.query?.geosearch||[]).map(g=>({k:'hist',id:'w'+g.pageid,name:g.title,lat:g.lat,lon:g.lon,lang:st.lang}));
 }
-const OVER=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+FETCHERS.hist=fetchHist;
+const OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function fetchSky(lat,lon){
   const R=st.sr*1000,a=`(around:${R},${lat},${lon})`;
-  const q=`[out:json][timeout:25];(
+  const q=`[out:json][timeout:20];(
 nwr${a}["man_made"~"^(tower|mast|chimney|lighthouse|water_tower|communications_tower|windmill)$"]["name"];
 nwr${a}["building"~"^(church|cathedral|chapel)$"]["name"];
 nwr${a}["amenity"="place_of_worship"]["building"]["name"];
@@ -194,8 +211,8 @@ nwr${a}["building:levels"]["name"](if:number(t["building:levels"])>=12);
 node(around:${R*2},${lat},${lon})["natural"="peak"]["name"];
 );out center tags 400;`;
   let j,err;
-  for(const ep of OVER){try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw new Error(r.status);j=await r.json();break}catch(e){err=e}}
-  if(!j)throw err;
+  for(const ep of OVER){try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:timeout(25000)});if(!r.ok)throw new Error(r.status);j=await r.json();if(j.remark&&!(j.elements||[]).length&&/timed out|error/i.test(j.remark))throw new Error(j.remark);break}catch(e){err=e;j=null}}
+  if(!j)throw err||new Error('no response');
   const best=new Map();
   for(const el of j.elements||[]){
     const t=el.tags||{},la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null)continue;
@@ -208,6 +225,7 @@ node(around:${R*2},${lat},${lon})["natural"="peak"]["name"];
   }
   return[...best.values()];
 }
+FETCHERS.sky=fetchSky;
 function kindOf(t){
   const m=t.man_made,b=t.building,h=t.historic;
   if(t.natural==='peak')return['Peak',100];
@@ -281,7 +299,8 @@ setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
   if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
   if(!st.sensor)p.push('drag to look around');
-  if(st.busy)p.push('loading places…');
+  const L={hist:'history',sky:'skyline'};
+  for(const k of['hist','sky']){if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
   const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
 },400);
 

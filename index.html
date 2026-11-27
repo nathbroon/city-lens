@@ -16,12 +16,16 @@ video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 #layer{position:fixed;inset:0;overflow:hidden;touch-action:none}
 #horizon{position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.28);will-change:transform}
 .lbl{position:absolute;left:0;top:0;will-change:transform;display:none}
-.pill{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:6px 11px 6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:64vw;cursor:pointer}
-.pill b{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis}
-.pill b::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
-.pill span{display:block;font-size:12.5px;opacity:.78;padding-left:16px}
+.pill{position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(var(--s,1));display:flex;align-items:center;gap:9px;white-space:nowrap;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 4px;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:70vw;cursor:pointer;animation:pop .35s ease-out}
+.ic{flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#0b1118;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 0 0 2px rgba(255,255,255,.14)}
+.ic svg{width:19px;height:19px}
+.tx{min-width:0;overflow:hidden}
+.pill b{display:block;font-weight:600;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.pill span{display:block;font-size:12px;line-height:1.25;opacity:.78}
 .sky{--c:var(--sky)}.hist{--c:var(--hist)}
-.hist .pill{border-radius:10px}
+.hist .pill{border-radius:14px}.hist .ic{border-radius:10px}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.sheet h2 .ic{display:inline-grid;vertical-align:-6px;margin-right:10px;width:34px;height:34px}
 .stem{position:absolute;left:-1px;width:2px;background:var(--sky);opacity:.85}
 .stem::after{content:"";position:absolute;left:-3px;bottom:-4px;width:8px;height:8px;border-radius:50%;border:2px solid var(--sky)}
 #top{position:fixed;left:0;right:0;top:0;padding-top:env(safe-area-inset-top);background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
@@ -296,6 +300,49 @@ function kindOf(t){
   return['Tall building',40];
 }
 
+
+/* ---------- icons (24px line drawings) ---------- */
+const P={
+church:'M12 2v5M10 4h4M6 22V12l6-5 6 5v10M4 22h16M10 22v-4a2 2 0 0 1 4 0v4',
+cathedral:'M5 22V10l2-5 2 5v12M15 22V10l2-5 2 5v12M9 22v-7l3-3 3 3v7M3 22h18M12 16v2',
+tower:'M9 22V7h6v15M8 7l4-5 4 5M7 22h10M11 11h2M11 15h2',
+lighthouse:'M10 22l1-13h2l1 13M9 9h6M10 9V6h4v3M12 3v3M7 22h10M3 5l4 2M21 5l-4 2',
+windmill:'M12 11L6 5M12 11l6-6M12 11l-6 6M12 11l6 6M10.5 22l.8-8h1.4l.8 8M8 22h8',
+castle:'M4 22V8h2.5v2.5H9V8h2v4h2V8h2v2.5h2.5V8H20v14M10 22v-4a2 2 0 0 1 4 0v4M3 22h18',
+chimney:'M10 22l1-15h2l1 15M8 22h8M13 4.5c1.5-1.5 3-.5 4.5-2M10.5 4c-.8-1 0-2.2 1-2.2',
+mast:'M12 5v17M8 22l4-14 4 14M9.2 17h5.6M7 5a7 7 0 0 1 10 0M9.3 7.3a3.6 3.6 0 0 1 5.4 0',
+water:'M7 3h10v6a5 5 0 0 1-10 0zM9 13l-2 9M15 13l2 9M8.2 18h7.6',
+peak:'M2 20l7-12 3.5 5.5L15 10l7 10zM7.5 10.5l1.5 1.5 1.5-1.5',
+tall:'M8 22V3h8v19M5 22h14M11 7h2M11 11h2M11 15h2',
+monument:'M12 2l2 4v13h-4V6zM8 22h8M9 19h6',
+pin:'M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
+museum:'M3 9l9-6 9 6M5 10v9M9.5 10v9M14.5 10v9M19 10v9M3 21h18',
+train:'M7 3h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 10h14M8 21l2-4M16 21l-2-4M9 13.5h.01M15 13.5h.01',
+school:'M2 9l10-5 10 5-10 5zM6 11v5c3 2.2 9 2.2 12 0v-5M22 9v5',
+music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+tree:'M12 22v-5M12 2l6 8h-3l4 6H5l4-6H6z',
+anchor:'M12 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 8v14M4 13a8 8 0 0 0 16 0M8 11h8',
+bridge:'M2 18h20M4 18v-4M20 18v-4M2 14h20M4 14a8 8 0 0 1 16 0',
+street:'M12 22V3M5 6h12l2.5 2.5L17 11H5zM19 14H7l-2.5 2.5L7 19h12',
+stadium:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'};
+const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.pin}"/></svg>`;
+const SKYICON={Church:'church',Cathedral:'cathedral',Tower:'tower',Lighthouse:'lighthouse',Windmill:'windmill',Castle:'castle',Chimney:'chimney',Mast:'mast','Water tower':'water',Peak:'peak',Hill:'peak',Skyscraper:'tall','Tall building':'tall',Monument:'monument'};
+// guess what a Wikipedia article is about from its title (English, Danish, Norwegian, German, French words)
+const HISTICON=[
+[/kirke|kirche|church|chapel|kapel|église|basilica|minster/i,'church'],[/domkirke|cathedral|cathédrale|\bdom\b/i,'cathedral'],
+[/slot|castle|\bborg\b|burg\b|schloss|château|herregård|manor|palace|palæ|palais/i,'castle'],
+[/museum|musée|museet|galleri|gallery|kunsthal|aros/i,'museum'],
+[/station|banegård|bahnhof|\bgare\b|letbane|tram|railway|jernbane|airport|lufthavn|terminal/i,'train'],
+[/skole|school|universit|gymnasium|college|akademi|schule|lycée|institut/i,'school'],
+[/teater|theatre|theater|musikhus|koncert|concert|opera|cinema|biograf|scene\b/i,'music'],
+[/stadion|stadium|arena|idræt|sports/i,'stadium'],[/hospital|sygehus|klinik|clinic/i,'health'],
+[/\bbro\b|bridge|brücke|\bpont\b|bro$/i,'bridge'],[/havn|harbour|harbor|\bport\b|marina|kaj\b|bugt|\bbay\b|fjord|\bå\b|river/i,'anchor'],
+[/park|have\b|garden|skov|forest|\bsø\b|lake|strand|beach|botanisk|botanical/i,'tree'],
+[/tårn|tower|turm|\btour\b/i,'tower'],[/statue|monument|mindesmærke|skulptur|sculpture|memorial/i,'monument'],[/mølle|windmill|mill\b/i,'windmill'],
+[/gade|\bvej\b|street|road|plads|square|torv|kvarter|district|bydel|allé|\bgate\b/i,'street']];
+const iconFor=it=>it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);
 /* ---------- labels ---------- */
 const layer=$('#layer');let shown=[];
 function geom(){
@@ -308,12 +355,13 @@ function geom(){
   shown=[...sky,...hist];
   for(const it of shown){
     if(!it.el){it.el=document.createElement('div');it.el.className='lbl '+it.k;
-      it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><b></b><span></span></div>';
+      it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><i class="ic">'+svgIcon(iconFor(it))+'</i><div class="tx"><b></b><span></span></div></div>';
       it.el.querySelector('b').textContent=it.name;it.el.querySelector('.pill').addEventListener('click',()=>openInfo(it));layer.appendChild(it.el)}
     it.el.querySelector('span').textContent=it.k==='sky'?`${it.kind} · ${fmtD(it.d)}${it.known?' · '+Math.round(it.h)+' m':''}`:fmtD(it.d)+' '+cardOf(it.b);
   }
   for(const el of layer.querySelectorAll('.lbl'))el.style.display='none';
-  for(const it of shown){it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth;it.hh=p.offsetHeight;it.el.style.display='none';it.vis=false}
+  for(const it of shown){const far=it.k==='sky'?Math.min(1,it.d/(st.sr*1000)):Math.min(1,it.d/(st.hr*1000));it.sc=+(1-.22*far).toFixed(3);
+    it.el.style.setProperty('--s',it.sc);it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth*it.sc;it.hh=p.offsetHeight*it.sc;it.el.style.display='none';it.vis=false}
 }
 function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;geom()}
 
@@ -397,7 +445,7 @@ async function openInfo(it){
   if(it.k==='hist')link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`;
   else if(it.wiki.includes(':')){[lang,title]=[it.wiki.split(':')[0],it.wiki.slice(it.wiki.indexOf(':')+1)];link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`}
   const sub=it.k==='sky'?`${esc(it.kind)} · ${where}${it.known?' · '+Math.round(it.h)+' m tall':' · height estimated'}`:esc(where);
-  body.innerHTML=`<h2>${esc(it.name)}</h2><div class="meta">${sub}</div><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
+  body.className=it.k;body.innerHTML=`<h2><i class="ic">${svgIcon(iconFor(it))}</i>${esc(it.name)}</h2><div class="meta">${sub}</div><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
    <p>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Read on Wikipedia</a> · `:''}${it.osm?`<a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">View on OpenStreetMap</a>`:''}</p>
    ${it.k==='sky'?'<p class="hint">Distant landmarks can be hidden behind nearer buildings; the label marks where it stands.</p>':''}`;
   openSheet('info');

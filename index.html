@@ -12,7 +12,10 @@
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
-#fallback{display:none;background:linear-gradient(#24384f,#46607a 49.8%,#1c232b 50%,#0e1216)}
+#fallback{display:none;--hy:50%;background:linear-gradient(#162a40 0,#3d5f80 calc(var(--hy) - 2px),#8fb0cc calc(var(--hy) - 1px),#1f2830 var(--hy),#0d1115 100%)}
+#tExp{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 82px);min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:0 14px 0 10px;display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer;z-index:2}
+#tExp svg{width:20px;height:20px}
+#tExp[aria-pressed=true]{background:#fff;color:#0b0f14}
 #layer{position:fixed;inset:0;overflow:hidden;touch-action:none}
 #horizon{position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.28);will-change:transform}
 .lbl{position:absolute;left:0;top:0;will-change:transform;display:none}
@@ -73,7 +76,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #intro small{display:block;margin-top:14px;opacity:.6;font-size:13px}
 #rot{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.8);padding:24px;font-size:17px}
 @media (orientation:landscape) and (max-height:500px),(orientation:landscape) and (pointer:coarse){#rot.live{display:flex}}
-#toast{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;top:calc(140px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
 </style>
@@ -90,6 +93,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="chips" id="chips"><button class="chip" data-f="all">All</button><button class="chip" data-f="coffee">Coffee &amp; cake</button><button class="chip" data-f="eat">Eat</button><button class="chip" data-f="drink">Drinks</button><button class="chip" id="openNow">Open now</button></div>
   <label class="dr sky" id="dSky"><span>Skyline</span><input type="range" id="srS" min="0" max="100" step="1" aria-label="Skyline distance"><output id="srO"></output></label>
 </div>
+<button id="tExp" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></button>
 <div id="credit">© OpenStreetMap contributors · Wikipedia</div>
 
 <div id="bar">
@@ -107,7 +111,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="fov">Camera field of view<output id="fovO"></output></label><input type="range" id="fov" min="45" max="85" step="1"></div>
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
-  <p class="hint">If labels sit to one side of the real building, use compass correction to line one up; the rest will follow. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
+  <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
 </div>
 
 <div id="intro">
@@ -435,26 +439,30 @@ function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(
 // Pinhole focal length in CSS px, allowing for how object-fit:cover crops the camera image
 let camOk=false;
 function focal(W,H){
+  if(st.explore)return W/2/Math.tan(rad(35)); // 70° across while browsing
   const v=$('#cam'),vw=v.videoWidth,vh=v.videoHeight,t=Math.tan(rad(st.cfov/2));
   if(camOk&&vw&&vh){const s=Math.max(W/vw,H/vh);return Math.max(vw,vh)/2/t*s}
   return Math.max(W,H)/2/t;
 }
+const fb=$('#fallback');let vel=0;
 let lastT=performance.now(),maxY=innerHeight-200;
 const tape=$('#tape'),tc=tape.getContext('2d');
 function frame(){
   requestAnimationFrame(frame);
   const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   // adaptive smoothing: tiny wobbles are damped hard, real turns follow quickly
-  if(st.hRaw!=null){const dd=norm(st.hRaw+st.off-st.heading),ad=Math.abs(dd),tau=ad<1.5?.7:ad<5?.35:ad<15?.15:.06;
+  if(st.explore&&!drag&&Math.abs(vel)>.5){st.heading=(st.heading-vel*dt+360)%360;vel*=Math.exp(-dt*4.5)}
+  if(st.hRaw!=null&&!st.explore){const dd=norm(st.hRaw+st.off-st.heading),ad=Math.abs(dd),tau=ad<1.5?.7:ad<5?.35:ad<15?.15:.06;
     st.heading=(st.heading+dd*(1-Math.exp(-dt/tau))+360)%360}
   if(!isFinite(st.heading))st.heading=isFinite(st.hRaw)?st.hRaw:0;
   if(!isFinite(st.elev))st.elev=0;
-  if(st.elevRaw!=null){const de=st.elevRaw-st.elev,tau=Math.abs(de)<1.5?.5:.15;st.elev+=de*(1-Math.exp(-dt/tau))}
+  if(st.elevRaw!=null&&!st.explore){const de=st.elevRaw-st.elev,tau=Math.abs(de)<1.5?.5:.15;st.elev+=de*(1-Math.exp(-dt/tau))}
   const glide=1-Math.exp(-dt/.14);
   const W=innerWidth,H=innerHeight,f=focal(W,H),hf=deg(Math.atan(W/2/f));st.hf=hf;
   const px=d=>W/2+f*Math.tan(rad(d)), py=e=>H/2-f*Math.tan(rad(Math.max(-80,Math.min(80,e-st.elev))));
   const hy=py(0);
   $('#horizon').style.transform=`translateY(${hy}px)`;
+  if(fb.style.display==='block')fb.style.setProperty('--hy',Math.round(hy)+'px');
   const placed=[];
   for(const it of shown){try{
     const want=st.on[it.k];let ok=false;
@@ -487,7 +495,8 @@ let lastS='';
 setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
   if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
-  if(st.src==='gyro')p.push('no compass: set north with compass correction');
+  if(st.explore)p.push('explore: drag to look around');
+  else if(st.src==='gyro')p.push('no compass: set north with compass correction');
   else if(!st.sensor)p.push(st.motion?'no direction sensor: drag to look around':'no motion data: drag to look around');
   p.push(`${shown.filter(i=>i.vis).length} in view`);
   const L={hist:'history',sky:'skyline',food:'food'};
@@ -495,11 +504,35 @@ setInterval(()=>{
   const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
 },400);
 
-/* ---------- drag fallback (desktop / no compass) ---------- */
-let drag=null;
-layer.addEventListener('pointerdown',e=>{if(!st.sensor&&(e.target===layer||e.target.id==='horizon'))drag={x:e.clientX,y:e.clientY,h:st.heading,e:st.elev}});
-addEventListener('pointermove',e=>{if(!drag||st.sensor)return;const k=2*(st.hf||30)/innerWidth;st.heading=(drag.h-(e.clientX-drag.x)*k+360)%360;st.elevRaw=null;st.elev=Math.max(-30,Math.min(40,drag.e+(e.clientY-drag.y)*k))});
-addEventListener('pointerup',()=>drag=null);
+/* ---------- touch: pan freely (Explore / no compass) or swipe to line tags up ---------- */
+let drag=null,lastTap=0;
+const free=()=>st.explore||!st.sensor;
+layer.addEventListener('pointerdown',e=>{
+  if(e.target!==layer&&e.target.id!=='horizon')return;
+  const now=performance.now();vel=0;
+  if(now-lastTap<320&&!free()){st.off=0;off.value=0;showSet();save();note('Alignment reset');lastTap=0;return}
+  lastTap=now;
+  drag={x:e.clientX,y:e.clientY,h:st.heading,e:st.elev,o:st.off,lx:e.clientX,t:now,moved:false};
+  try{layer.setPointerCapture(e.pointerId)}catch(_){}
+});
+addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const k=2*(st.hf||30)/innerWidth,dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now();
+  if(Math.abs(dx)>4||Math.abs(dy)>4)drag.moved=true;
+  vel=Math.max(-150,Math.min(150,(e.clientX-drag.lx)*k/Math.max(16,now-drag.t)*1000));drag.lx=e.clientX;drag.t=now;
+  if(free()){st.heading=(drag.h-dx*k+360)%360;st.elev=Math.max(-30,Math.min(45,drag.e+dy*k))}
+  else if(drag.moved){st.off=Math.round(norm(drag.o-dx*k));off.value=st.off;showSet();note(`Alignment ${st.off>0?'+':''}${st.off}° · double-tap to reset`)}
+});
+const endDrag=()=>{if(drag&&drag.moved&&!free())save();if(drag&&performance.now()-drag.t>80)vel=0;drag=null};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+function setExplore(on){
+  st.explore=on;vel=0;const b=$('#tExp');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Camera':'Explore';
+  const v=$('#cam');
+  if(on){v.style.display='none';fb.style.display='block';v.pause&&v.pause()}
+  else{if(camOk){v.style.display='';fb.style.display='none';v.play&&v.play().catch(()=>{})}}
+  note(on?'Explore mode: drag to look all around. Tap Camera to go back.':'Back to the camera view.');
+}
+$('#tExp').onclick=()=>setExplore(!st.explore);
 addEventListener('keydown',e=>{if(st.sensor)return;if(e.key==='ArrowLeft')st.heading=(st.heading+355)%360;if(e.key==='ArrowRight')st.heading=(st.heading+5)%360});
 
 /* ---------- sheets ---------- */
@@ -574,7 +607,8 @@ $('#go').addEventListener('click',async()=>{
     const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')note('Motion access declined. Drag to look around.')}}catch(e){}
   $('#intro').remove();$('#rot').classList.add('live');
   startOrientation();startCamera();startGeo();requestAnimationFrame(frame);
-  setTimeout(()=>{if(st.src==='gyro')note('No compass on this device. Turning works, but use Settings → Compass correction to line one label up with its building.');else if(!st.sensor)note(st.motion?'No direction sensor found, so drag to look around.':'No motion data. Check Settings → Safari → Motion & Orientation Access, then reload.')},4000);
+  setTimeout(()=>{if(st.src==='compass'){let seen=false;try{seen=localStorage.getItem('clTip')}catch(e){}if(!seen){note('Tip: swipe sideways on the view to line tags up with buildings. Double-tap to reset.');try{localStorage.setItem('clTip','1')}catch(e){}}}
+  else if(st.src==='gyro')note('No compass on this device. Turning works, but swipe sideways to line one tag up with its building.');else if(!st.sensor)note(st.motion?'No direction sensor found, so drag to look around.':'No motion data. Check Settings → Safari → Motion & Orientation Access, then reload.')},4000);
 });
 }
 </script>

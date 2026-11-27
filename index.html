@@ -61,7 +61,7 @@ body.nav #sunInfo{top:calc(env(safe-area-inset-top) + 304px)}
 body.flat #flat{display:block}body.flat #layer{visibility:hidden}body.flat #mini{display:none!important}
 #fz{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 140px);display:none;flex-direction:column;gap:8px}
 body.flat #fz{display:flex}body.flat.nav #fz{top:calc(env(safe-area-inset-top) + 214px)}
-#fz button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:22px;font-weight:600;cursor:pointer}
+#fz button[hidden]{display:none}#fz button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:22px;font-weight:600;cursor:pointer}
 body.flat #tExp,body.flat #dist,body.flat #credit{display:none}
 #mini{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 160px);width:136px;height:136px;border-radius:18px;overflow:hidden;display:none;z-index:3;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);background:#0d1218;cursor:pointer;transition:all .22s ease}
 body.nav #mini{display:block}
@@ -145,7 +145,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <div id="layer"><canvas id="rc"></canvas><div id="horizon"></div></div>
 <div id="mini" role="button" aria-label="Route map, tap to enlarge"><canvas id="mc"></canvas><small>Tap to shrink · thin lines are other paths</small></div>
 <canvas id="flat" aria-label="Map view: tap a place for details"></canvas>
-<div id="fz"><button id="fzIn" aria-label="Zoom in">+</button><button id="fzOut" aria-label="Zoom out">−</button></div>
+<div id="fz"><button id="fzIn" aria-label="Zoom in">+</button><button id="fzOut" aria-label="Zoom out">−</button><button id="fzRe" aria-label="Recentre and follow me" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
 <div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
@@ -197,7 +197,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 11 · flat-phone map</p>
+  <p class="hint">Version 12 · interactive map</p>
 </div>
 
 <div id="intro">
@@ -799,7 +799,7 @@ function updFlat(now){
   else if(st.elev>-40){setFlat(false);flatSince=0}
 }
 function setFlat(on){
-  isFlat=on;document.body.classList.toggle('flat',on);
+  isFlat=on;document.body.classList.toggle('flat',on);if(!on)follow();
   if(on){loadAround();if(!flatTold){flatTold=true;note('Map view. Lift the phone to go back to the camera.')}}
 }
 async function loadAround(){
@@ -812,7 +812,8 @@ async function loadAround(){
     aroundAt=at;break}catch(e){}}
   aroundBusy=false;
 }
-$('#fzIn').onclick=()=>{mapZoom=Math.min(8,mapZoom*1.6)};$('#fzOut').onclick=()=>{mapZoom=Math.max(.2,mapZoom/1.6)};
+const zoomBy=f=>{if(fm.free&&G){const w=unproj(G.cx,G.cy);mapZoom=Math.max(.15,Math.min(12,mapZoom*f));anchor(w,G.cx,G.cy)}else mapZoom=Math.max(.15,Math.min(12,mapZoom*f))};
+$('#fzIn').onclick=()=>zoomBy(1.6);$('#fzOut').onclick=()=>zoomBy(1/1.6);
 const P2D={};const path2d=n=>P2D[n]||(P2D[n]=new Path2D(P[n]||P.pin));
 function drawFlat(){
   const dpr=devicePixelRatio||1,W=flat.clientWidth,H=flat.clientHeight;if(!W||st.lat==null)return;
@@ -820,15 +821,18 @@ function drawFlat(){
   const c=fx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0f151c';c.fillRect(0,0,W,H);
   const top=110,bottom=H-96,cx=W/2,cy=top+(bottom-top)*.6;
   const base=Math.max(200,Math.min(500,1000*Math.max(st.on.hist?st.hr:0,st.on.food?st.fr:0,st.on.then?st.tr:0,.3)));
-  const R=base/mapZoom,sc=Math.min(W/2-16,(bottom-top)*.6)/R,h=rad(st.heading),ch=Math.cos(h),sh=Math.sin(h),kx=111320*Math.cos(rad(st.lat));
-  const XY=(lat,lon)=>{const e=(lon-st.lon)*kx,n=(lat-st.lat)*111320;return[cx+(e*ch-n*sh)*sc,cy-(e*sh+n*ch)*sc]};
+  const K=Math.min(W/2-16,(bottom-top)*.6)/base,sc=K*mapZoom,fol=!fm.free,rotD=fol?st.heading:fm.rot,h=rad(rotD),ch=Math.cos(h),sh=Math.sin(h);
+  const oy=fol?st.lat:fm.olat,ox=fol?st.lon:fm.olon,ce=fol?0:fm.ce,cn=fol?0:fm.cn,kx=111320*Math.cos(rad(oy));
+  G={cx,cy,K,sc,h,rotD,ox,oy,ce,cn};
+  const XY=(lat,lon)=>{const e=(lon-ox)*kx-ce,n=(lat-oy)*111320-cn;return[cx+(e*ch-n*sh)*sc,cy-(e*sh+n*ch)*sc]};
   const line=(g,f)=>{c.beginPath();g.forEach((q,i)=>{const[x,y]=XY(q.lat??q[0],q.lon??q[1]);i?c.lineTo(x,y):c.moveTo(x,y)});f()};
   c.lineCap='round';c.lineJoin='round';
   // rings
   c.font='600 11px system-ui';c.textAlign='left';
-  for(const r of[50,100,200,500,1000,2000,5000]){const rr=r*sc;if(rr<30||rr>Math.max(W,H))continue;
-    c.beginPath();c.arc(cx,cy,rr,0,7);c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;c.setLineDash([3,6]);c.stroke();c.setLineDash([]);
-    c.fillStyle='rgba(255,255,255,.55)';c.fillText(r<1000?r+' m':r/1000+' km',cx+4,cy-rr-4)}
+  const[ux,uy]=XY(st.lat,st.lon);
+  for(const r of[50,100,200,500,1000,2000,5000]){const rr=r*sc;if(rr<30||rr>Math.max(W,H)*1.5)continue;
+    c.beginPath();c.arc(ux,uy,rr,0,7);c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=1;c.setLineDash([3,6]);c.stroke();c.setLineDash([]);
+    c.fillStyle='rgba(255,255,255,.55)';c.fillText(r<1000?r+' m':r/1000+' km',ux+4,uy-rr-4)}
   // streets
   if(around)for(const w of around){line(w.g,()=>{
     if(w.t==='water'){c.strokeStyle='rgba(90,150,230,.55)';c.lineWidth=3}
@@ -840,9 +844,9 @@ function drawFlat(){
   else{c.fillStyle='rgba(255,255,255,.6)';c.textAlign='center';c.font='600 13px system-ui';c.fillText(aroundBusy?'Loading streets…':'Streets unavailable',cx,top+24)}
   // sun direction and sunset
   if(st.on.sun){const D=sunToday(),p=sunPos(new Date(),st.lat,st.lon);
-    const ray=(az,col,dash,label)=>{const a=rad(az-st.heading),L=Math.max(W,H),x=cx+Math.sin(a)*L,y=cy-Math.cos(a)*L;
-      c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.strokeStyle=col;c.lineWidth=2;c.setLineDash(dash);c.stroke();c.setLineDash([]);
-      const dx=Math.sin(a),dy=-Math.cos(a),tx=dx>0?(W-40-cx)/dx:dx<0?(40-cx)/dx:1e9,ty=dy>0?(bottom-18-cy)/dy:dy<0?(top+18-cy)/dy:1e9,t=Math.min(tx,ty),ex=cx+dx*t,ey=cy+dy*t;
+    const ray=(az,col,dash,label)=>{const a=rad(az-rotD),L=Math.max(W,H)*2,x=ux+Math.sin(a)*L,y=uy-Math.cos(a)*L;
+      c.beginPath();c.moveTo(ux,uy);c.lineTo(x,y);c.strokeStyle=col;c.lineWidth=2;c.setLineDash(dash);c.stroke();c.setLineDash([]);
+      const dx=Math.sin(a),dy=-Math.cos(a),tx=dx>0?(W-40-ux)/dx:dx<0?(40-ux)/dx:1e9,ty=dy>0?(bottom-18-uy)/dy:dy<0?(top+18-uy)/dy:1e9,t=Math.max(0,Math.min(tx,ty)),ex=ux+dx*t,ey=uy+dy*t;
       c.font='600 12px system-ui';c.textAlign='center';c.fillStyle=col;c.fillText(label,ex,ey)};
     if(D.set)ray(D.set.az,'rgba(255,180,61,.7)',[6,6],'Sunset '+hm(D.set.t));
     if(p.alt>-4)ray(p.az,'rgba(255,229,138,.9)',[],'Sun')}
@@ -861,14 +865,37 @@ function drawFlat(){
       if(bx+w<W-4&&!labelBoxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+16&&by+16>b[1])){labelBoxes.push([bx,by,w]);
         c.lineWidth=4;c.strokeStyle='rgba(10,14,20,.85)';c.textAlign='left';c.strokeText(t,bx,y+4);c.fillStyle='#fff';c.fillText(t,bx,y+4)}}}
   // you
-  c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,46,-Math.PI/2-.5,-Math.PI/2+.5);c.closePath();c.fillStyle='rgba(80,160,255,.25)';c.fill();
-  c.beginPath();c.arc(cx,cy,8,0,7);c.fillStyle='#3d8bff';c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();
+  const fa=rad(st.heading-rotD)-Math.PI/2;c.beginPath();c.moveTo(ux,uy);c.arc(ux,uy,46,fa-.5,fa+.5);c.closePath();c.fillStyle='rgba(80,160,255,.25)';c.fill();
+  c.beginPath();c.arc(ux,uy,8,0,7);c.fillStyle='#3d8bff';c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();
   // north arrow
   const nx=32,ny=bottom-26;c.save();c.translate(nx,ny);c.rotate(-h);c.beginPath();c.moveTo(0,-14);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fillStyle='#ff6a6a';c.fill();
   c.fillStyle='#fff';c.font='700 11px system-ui';c.textAlign='center';c.fillText('N',0,-17);c.restore();
 }
-flat.addEventListener('click',e=>{const r=flat.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=30*30;
+// ---- gestures: pan, pinch-zoom, twist-rotate; first touch switches from follow-me to free
+let G=null;const fm={free:false,olat:0,olon:0,ce:0,cn:0,rot:0};const ptrs=new Map();let g0=null,moved=false;
+function freeze(){if(fm.free||!G)return;Object.assign(fm,{free:true,olat:G.oy,olon:G.ox,ce:G.ce,cn:G.cn,rot:G.rotD});$('#fzRe').hidden=false}
+function follow(){fm.free=false;$('#fzRe').hidden=true}
+function unproj(x,y,P=G){const dx=(x-P.cx)/P.sc,dy=(P.cy-y)/P.sc,ch=Math.cos(P.h),sh=Math.sin(P.h);return[ch*dx+sh*dy+P.ce,-sh*dx+ch*dy+P.cn]}
+function anchor(world,x,y){const sc=G.K*mapZoom,h=rad(fm.rot),dx=(x-G.cx)/sc,dy=(G.cy-y)/sc;fm.ce=world[0]-(Math.cos(h)*dx+Math.sin(h)*dy);fm.cn=world[1]-(-Math.sin(h)*dx+Math.cos(h)*dy)}
+const mid=p=>({x:p.reduce((a,q)=>a+q.x,0)/p.length,y:p.reduce((a,q)=>a+q.y,0)/p.length});
+const spread=p=>Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),twist=p=>Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x);
+function startGesture(){const p=[...ptrs.values()];if(!p.length||!G){g0=null;return}
+  const m=mid(p);g0={m,n:p.length,d:p.length>1?spread(p):1,a:p.length>1?twist(p):0,zoom:mapZoom,rot:fm.free?fm.rot:G.rotD,world:unproj(m.x,m.y)}}
+flat.addEventListener('pointerdown',e=>{try{flat.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1)moved=false;startGesture()});
+flat.addEventListener('pointermove',e=>{
+  const q=ptrs.get(e.pointerId);if(!q||!g0)return;q.x=e.clientX;q.y=e.clientY;
+  const p=[...ptrs.values()],m=mid(p);
+  if(!moved&&p.length<2&&Math.hypot(m.x-g0.m.x,m.y-g0.m.y)<6)return;
+  moved=true;if(!fm.free){freeze();g0.rot=fm.rot}
+  if(p.length>1&&g0.n>1){mapZoom=Math.max(.15,Math.min(12,g0.zoom*spread(p)/g0.d));fm.rot=(g0.rot-deg(twist(p)-g0.a)+720)%360}
+  anchor(g0.world,m.x,m.y);
+});
+const endPtr=e=>{ptrs.delete(e.pointerId);startGesture()};
+flat.addEventListener('pointerup',endPtr);flat.addEventListener('pointercancel',endPtr);
+flat.addEventListener('wheel',e=>{e.preventDefault();if(!G)return;freeze();const w=unproj(e.offsetX,e.offsetY);mapZoom=Math.max(.15,Math.min(12,mapZoom*Math.exp(-e.deltaY*.0015)));anchor(w,e.offsetX,e.offsetY)},{passive:false});
+flat.addEventListener('click',e=>{if(moved)return;const r=flat.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=30*30;
   for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;best=h}}if(best)openInfo(best.it)});
+$('#fzRe').onclick=follow;
 /* ---------- 2D route map ---------- */
 const mini=$('#mini'),mc=$('#mc'),mcx=mc.getContext('2d');let miniT=0;
 mini.addEventListener('click',()=>{mini.classList.toggle('big');mini.setAttribute('aria-label',mini.classList.contains('big')?'Route map, tap to shrink':'Route map, tap to enlarge');setTimeout(drawMini,240)});
@@ -1030,7 +1057,7 @@ let lastS='';
 setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
   if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
-  if(isFlat)p.push('map view · lift the phone for the camera');
+  if(isFlat)p.push(fm.free?'map: drag, pinch, twist · ◎ to follow you':'map view · lift the phone for the camera');
   else if(st.explore)p.push('explore: drag to look around');
   else if(st.src==='gyro')p.push('no compass: set north with compass correction');
   else if(!st.sensor)p.push(st.motion?'no direction sensor: drag to look around':'no motion data: drag to look around');

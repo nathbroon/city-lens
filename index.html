@@ -28,6 +28,15 @@ body.nav #guide{display:grid}
 #gText b{display:block;font-size:16.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gText span{display:block;font-size:13px;opacity:.8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gStop{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:20px;cursor:pointer}
+#mini{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 160px);width:136px;height:136px;border-radius:18px;overflow:hidden;display:none;z-index:3;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);background:#0d1218;cursor:pointer;transition:all .22s ease}
+body.nav #mini{display:block}
+#mini canvas{width:100%;height:100%;display:block}
+#mini.big{left:10px;right:10px;width:auto;top:calc(env(safe-area-inset-top) + 160px);height:auto;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:6}
+#mini small{position:absolute;left:10px;bottom:8px;font-size:11.5px;opacity:.75;pointer-events:none}
+#mini:not(.big) small{display:none}
+.gos{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 14px}.gos .go{margin:0}
+.go svg{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){#mini{transition:none}}
 body.nav #tExp{top:calc(env(safe-area-inset-top) + 160px)}
 body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
 .go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--c,#fff);color:#0b1118;font-weight:700;font-size:16px;cursor:pointer;margin:2px 0 14px}
@@ -99,6 +108,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <video id="cam" playsinline muted autoplay></video>
 <div id="fallback"></div>
 <div id="layer"><canvas id="rc"></canvas><div id="horizon"></div></div>
+<div id="mini" role="button" aria-label="Route map, tap to enlarge"><canvas id="mc"></canvas><small>Tap to shrink · thin lines are other paths</small></div>
 <div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
@@ -127,7 +137,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 8 · distance-scaled ground tags</p>
+  <p class="hint">Version 9 · walk or cycle, route map</p>
 </div>
 
 <div id="intro">
@@ -409,6 +419,8 @@ pub:'M6 7h10v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM16 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1
 burger:'M4 11a8 6 0 0 1 16 0zM3 14.5h18M5 17h14v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z',
 icecream:'M7 10a5 5 0 0 1 10 0zM7 10l5 12 5-12',
 bakery:'M5 11a7 5 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM9 11v5M12 11v5M15 11v5',
+walk:'M13.5 5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM9 22l2.5-7.5L14 17v5M7 12.5L9.5 8l3.5.5 2 3.5 3 1M12 8.5l-1.5 6',
+bike:'M5.5 18.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18.5 18.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 15L9 8.5h6L18.5 15M9 8.5L12 15h-6.5M13.5 5.5H16l-1 3',
 book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'};
 const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.pin}"/></svg>`;
 const SKYICON={Church:'church',Cathedral:'cathedral',Tower:'tower',Lighthouse:'lighthouse',Windmill:'windmill',Castle:'castle',Chimney:'chimney',Mast:'mast','Water tower':'water',Peak:'peak',Hill:'peak',Skyscraper:'tall','Tall building':'tall',Monument:'monument'};
@@ -452,35 +464,36 @@ function buildPath(coords){ // densify to ~4 m so the ground path and progress a
 }
 async function routeTo(target,quiet){
   if(navBusy||st.lat==null)return;navBusy=true;
-  const from={lat:st.lat,lon:st.lon};let path,steps=[],routed=false;
+  const from={lat:st.lat,lon:st.lon},mode0=nav?nav.mode:'foot';let path,steps=[],routed=false,dur=0;
   try{
-    const u=`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${from.lon.toFixed(6)},${from.lat.toFixed(6)};${target.lon.toFixed(6)},${target.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`;
+    const mode=nav?nav.mode:'foot';const u=`https://routing.openstreetmap.de/routed-${mode==='bike'?'bike':'foot'}/route/v1/driving/${from.lon.toFixed(6)},${from.lat.toFixed(6)};${target.lon.toFixed(6)},${target.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`;
     const r=await fetch(u,{signal:timeout(15000)});const j=await r.json();
     if(j.code!=='Ok'||!j.routes?.length)throw new Error(j.code||'no route');
-    path=buildPath(j.routes[0].geometry.coordinates);routed=true;
+    path=buildPath(j.routes[0].geometry.coordinates);routed=true;dur=j.routes[0].duration;
     for(const leg of j.routes[0].legs)for(const x of leg.steps){const[lo,la]=x.maneuver.location;const i=nearestIdx(path.pts,la,lo,0,path.pts.length);steps.push({s:path.pts[i].s,text:stepText(x,target.name),type:x.maneuver.type})}
   }catch(e){
     path=buildPath([[from.lon,from.lat],[target.lon,target.lat]]);
     steps=[{s:path.total,text:`Arrive at ${target.name}`,type:'arrive'}];
-    if(!quiet)note('No walking route found, so showing a straight line.');
+    if(!quiet)note(`No ${mode0==='bike'?'cycling':'walking'} route found, so showing a straight line.`);
   }
   navBusy=false;
   if(nav&&nav.target.id!==target.id&&quiet)return;
   const keep=nav&&nav.target.id===target.id?nav.target:target;
-  nav={target:keep,pts:path.pts,total:path.total,steps,routed,idx:0,t:Date.now(),arrived:false};
+  nav={target:keep,mode:mode0,pts:path.pts,total:path.total,steps,routed,dur:dur||path.total/(mode0==='bike'?4.2:1.35),idx:0,t:Date.now(),arrived:false,streets:nav&&nav.target.id===target.id?nav.streets:null};
+  if(!nav.streets)loadStreets(nav);
   document.body.classList.add('nav');document.body.style.setProperty('--gc',`var(--${keep.k})`);
   $('#gArrow').style.background=`var(--${keep.k})`;
   navUpdate();build();
 }
-function startNav(it){
+function startNav(it,mode='foot'){
   const t=clean(it);t.el=null;
   if(nav&&nav.target.el)nav.target.el.remove();
-  nav={target:t,pts:[{lat:st.lat,lon:st.lon,s:0},{lat:t.lat,lon:t.lon,s:dist(st.lat,st.lon,t.lat,t.lon)}],total:dist(st.lat,st.lon,t.lat,t.lon),steps:[],routed:false,idx:0,t:Date.now(),arrived:false};
+  nav={target:t,mode,pts:[{lat:st.lat,lon:st.lon,s:0},{lat:t.lat,lon:t.lon,s:dist(st.lat,st.lon,t.lat,t.lon)}],total:dist(st.lat,st.lon,t.lat,t.lon),dur:dist(st.lat,st.lon,t.lat,t.lon)/(mode==='bike'?4.2:1.35),steps:[],routed:false,streets:null,idx:0,t:Date.now(),arrived:false};
   document.body.classList.add('nav');$('#gArrow').style.background=`var(--${t.k})`;
-  $('#gText b').textContent='Finding a walking route…';$('#gText span').textContent=t.name;
+  $('#gText b').textContent=mode==='bike'?'Finding a cycling route…':'Finding a walking route…';$('#mini').classList.remove('big');$('#gText span').textContent=t.name;
   openSheet('');build();routeTo(t,false);
 }
-function stopNav(){if(nav&&nav.target.el)nav.target.el.remove();nav=null;document.body.classList.remove('nav');build()}
+function stopNav(){if(nav&&nav.target.el)nav.target.el.remove();mini.classList.remove('big');nav=null;document.body.classList.remove('nav');build()}
 $('#gStop').onclick=stopNav;
 function navUpdate(){
   if(!nav||st.lat==null)return;
@@ -492,11 +505,11 @@ function navUpdate(){
   const pos=n.pts[idx].s,left=Math.max(0,n.total-pos)+(n.routed?0:0),toT=dist(st.lat,st.lon,n.target.lat,n.target.lon);
   if((left<15||toT<15)&&!n.arrived){n.arrived=true;$('#gText b').textContent=`You've arrived`;$('#gText span').textContent=n.target.name;note(`You've arrived at ${n.target.name}.`);setTimeout(()=>{if(nav===n)stopNav()},8000);return}
   if(n.arrived)return;
-  if(n.routed&&off>35&&Date.now()-n.t>20000){n.t=Date.now();note('Off the route, finding a new one…');routeTo(n.target,true)}
+  if(n.routed&&off>(n.mode==='bike'?45:35)&&Date.now()-n.t>20000){n.t=Date.now();note('Off the route, finding a new one…');routeTo(n.target,true)}
   const next=n.steps.find(x=>x.s>pos+4&&x.type!=='depart')||n.steps[n.steps.length-1];
   const ahead=next?next.s-pos:left;
   $('#gText b').textContent=next?(ahead<15?'Now: ':`In ${fmtD(ahead)}: `)+next.text:`Head towards ${n.target.name}`;
-  $('#gText span').textContent=`${fmtD(left)} · ${Math.max(1,Math.round(left/80))} min walk${n.routed?'':' (straight line)'} · ${n.target.name}`;
+  $('#gText span').textContent=`${fmtD(left)} · ${Math.max(1,Math.round(n.dur*left/Math.max(1,n.total)/60))} min ${n.mode==='bike'?'by bike':'walk'}${n.routed?'':' (straight line)'} · ${n.target.name}`;
 }
 function drawRoute(W,H,px,py,hf,now){
   const n=nav;if(!n||st.lat==null)return;
@@ -521,6 +534,53 @@ function drawRoute(W,H,px,py,hf,now){
   const la=n.pts.find(p=>p.s>pos+20)||n.pts[n.pts.length-1];
   const rel=norm(bear(st.lat,st.lon,la.lat,la.lon)-st.heading);
   $('#gArrow svg').style.transform=`rotate(${rel.toFixed(1)}deg)`;
+}
+/* ---------- 2D route map ---------- */
+const mini=$('#mini'),mc=$('#mc'),mcx=mc.getContext('2d');let miniT=0;
+mini.addEventListener('click',()=>{mini.classList.toggle('big');mini.setAttribute('aria-label',mini.classList.contains('big')?'Route map, tap to shrink':'Route map, tap to enlarge');setTimeout(drawMini,240)});
+async function loadStreets(n){
+  // plain lines for the paths and streets around the route
+  let s0=Infinity,w0=Infinity,n0=-Infinity,e0=-Infinity;
+  for(const p of n.pts){s0=Math.min(s0,p.lat);n0=Math.max(n0,p.lat);w0=Math.min(w0,p.lon);e0=Math.max(e0,p.lon)}
+  const pad=Math.max(.0012,(n0-s0)*.25),padx=Math.max(.002,(e0-w0)*.25);
+  if((n0-s0+2*pad)*(e0-w0+2*padx)>.004)return; // very long routes: skip the street layer
+  const bb=[s0-pad,w0-padx,n0+pad,e0+padx].map(v=>v.toFixed(5)).join(',');
+  const q=`[out:json][timeout:20][bbox:${bb}];way["highway"~"^(footway|path|pedestrian|cycleway|steps|living_street|residential|service|unclassified|tertiary|secondary|primary|trunk|track|bridleway)$"];out geom qt 4000;`;
+  for(const ep of OVER){try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:timeout(20000)});if(!r.ok)throw 0;
+    const j=await r.json();n.streets=(j.elements||[]).filter(w=>w.geometry).map(w=>({major:/^(primary|secondary|tertiary|trunk)$/.test(w.tags?.highway),g:w.geometry.map(g=>[g.lat,g.lon])}));drawMini();return}catch(e){}}
+}
+function drawMini(){
+  if(!nav||st.lat==null)return;const n=nav,big=mini.classList.contains('big');
+  const dpr=devicePixelRatio||1,W=mc.clientWidth,H=mc.clientHeight;if(!W||!H)return;
+  if(mc.width!==Math.round(W*dpr)||mc.height!==Math.round(H*dpr)){mc.width=Math.round(W*dpr);mc.height=Math.round(H*dpr)}
+  const c=mcx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  // fit the route, you and the destination, north up
+  let s0=st.lat,n0=st.lat,w0=st.lon,e0=st.lon;
+  for(const p of[...n.pts,n.target]){s0=Math.min(s0,p.lat);n0=Math.max(n0,p.lat);w0=Math.min(w0,p.lon);e0=Math.max(e0,p.lon)}
+  const lat0=(s0+n0)/2,lon0=(w0+e0)/2,kx=111320*Math.cos(rad(lat0)),ky=111320;
+  const wM=Math.max(60,(e0-w0)*kx),hM=Math.max(60,(n0-s0)*ky),m=big?28:14,sc=Math.min((W-2*m)/wM,(H-2*m)/hM);
+  const X=lon=>W/2+(lon-lon0)*kx*sc,Y=lat=>H/2-(lat-lat0)*ky*sc;
+  const line=(pts,f)=>{c.beginPath();pts.forEach((p,i)=>{const x=X(p[1]),y=Y(p[0]);i?c.lineTo(x,y):c.moveTo(x,y)});f()};
+  c.lineCap='round';c.lineJoin='round';
+  if(n.streets)for(const w of n.streets){line(w.g,()=>{c.strokeStyle=w.major?'rgba(255,255,255,.32)':'rgba(255,255,255,.16)';c.lineWidth=w.major?(big?2.5:1.5):(big?1.2:.8);c.stroke()})}
+  // straight line to the destination
+  c.setLineDash([4,5]);c.beginPath();c.moveTo(X(st.lon),Y(st.lat));c.lineTo(X(n.target.lon),Y(n.target.lat));c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=1.5;c.stroke();c.setLineDash([]);
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--'+n.target.k).trim()||'#fff';
+  const done=n.pts.slice(0,n.idx+1).map(p=>[p.lat,p.lon]),todo=n.pts.slice(n.idx).map(p=>[p.lat,p.lon]);
+  if(done.length>1)line(done,()=>{c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=big?5:3.5;c.stroke()});
+  line(todo,()=>{c.strokeStyle='#fff';c.lineWidth=big?9:6;c.stroke();c.strokeStyle=col;c.lineWidth=big?5.5:3.5;c.stroke()});
+  // destination
+  const tx=X(n.target.lon),ty=Y(n.target.lat);c.beginPath();c.arc(tx,ty,big?9:6,0,7);c.fillStyle=col;c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+  // you, with a cone for the way you face
+  const ux=X(st.lon),uy=Y(st.lat),a=rad(st.heading-90),r=big?34:20;
+  c.beginPath();c.moveTo(ux,uy);c.arc(ux,uy,r,a-.45,a+.45);c.closePath();c.fillStyle='rgba(80,160,255,.3)';c.fill();
+  c.beginPath();c.arc(ux,uy,big?7:5,0,7);c.fillStyle='#3d8bff';c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+  // north marker and, when large, a scale bar
+  c.fillStyle='rgba(255,255,255,.85)';c.font=`700 ${big?13:10}px system-ui`;c.textAlign='center';c.fillText('N',W-(big?18:11),big?22:14);
+  c.beginPath();c.moveTo(W-(big?18:11),big?26:17);c.lineTo(W-(big?22:14),big?34:23);c.lineTo(W-(big?14:8),big?34:23);c.fill();
+  if(big){const target=[50,100,200,500,1000,2000,5000].find(v=>v*sc>60)||100,len=target*sc,x0=W-16-len,y0=H-22;
+    c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(x0,y0-5);c.lineTo(x0,y0);c.lineTo(x0+len,y0);c.lineTo(x0+len,y0-5);c.stroke();
+    c.font='600 11.5px system-ui';c.fillText(target<1000?target+' m':target/1000+' km',x0+len/2,y0-7)}
 }
 /* ---------- labels ---------- */
 const layer=$('#layer');let shown=[];
@@ -612,7 +672,7 @@ function frame(){
           it.el.style.opacity=isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr}[it.k]*1000)*.45)}}}
     if(ok!==it.vis){it.el.style.display=ok?'block':'none';it.vis=ok}
   }catch(e){reportErr(e)}}
-  if(nav)drawRoute(W,H,px,py,hf,now);
+  if(nav){drawRoute(W,H,px,py,hf,now);if(now-miniT>160){miniT=now;drawMini()}}
   // compass tape
   if(tape.width!==W*dpr){tape.width=W*dpr;tape.height=46*dpr}
   tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,W,46);tc.fillStyle='#fff';tc.strokeStyle='rgba(255,255,255,.7)';tc.textAlign='center';
@@ -681,15 +741,15 @@ async function openInfo(it){
      <div class="meta">${esc(it.kind)}${it.cuisine?' · '+esc(it.cuisine):''} · ${esc(where)}</div>
      ${os?`<p class="${os.open?'open':'closed'}">${os.open?'Open now'+(os.until?' until '+esc(os.until):''):'Closed now'}</p>`:''}
      ${it.oh?`<p class="hint">Hours: ${esc(it.oh)}</p>`:'<p class="hint">No opening hours listed.</p>'}
-     <button class="go" id="goBtn">${svgIcon('pin')} Guide me there</button>
+     <div class="gos"><button class="go" data-mode="foot">${svgIcon('walk')} Walk there</button><button class="go" data-mode="bike">${svgIcon('bike')} Cycle there</button></div>
      ${it.addr?`<p>${esc(it.addr)}</p>`:''}${it.tel?`<p>Phone: ${esc(it.tel)}</p>`:''}
      <p><a href="${esc(dir)}" target="_blank" rel="noopener">Walking directions</a>${web?` · <a href="${esc(web)}" target="_blank" rel="noopener">Website</a>`:''} · <a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
-    openSheet('info');$('#goBtn').onclick=()=>startNav(it);return}
+    openSheet('info');for(const b of document.querySelectorAll('#infoBody .go'))b.onclick=()=>startNav(it,b.dataset.mode);return}
   const sub=it.k==='sky'?`${esc(it.kind)} · ${where}${it.known?' · '+Math.round(it.h)+' m tall':' · height estimated'}`:esc(where);
-  body.className=it.k;body.innerHTML=`<h2><i class="ic">${svgIcon(iconFor(it))}</i>${esc(it.name)}</h2><div class="meta">${sub}</div><button class="go" id="goBtn">${svgIcon('pin')} Guide me there</button><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
+  body.className=it.k;body.innerHTML=`<h2><i class="ic">${svgIcon(iconFor(it))}</i>${esc(it.name)}</h2><div class="meta">${sub}</div><div class="gos"><button class="go" data-mode="foot">${svgIcon('walk')} Walk there</button><button class="go" data-mode="bike">${svgIcon('bike')} Cycle there</button></div><div id="sum">${link?'<p>Loading summary…</p>':''}</div>
    <p>${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Read on Wikipedia</a> · `:''}${it.osm?`<a href="https://www.openstreetmap.org/${esc(it.osm)}" target="_blank" rel="noopener">View on OpenStreetMap</a>`:''}</p>
    ${it.k==='sky'?'<p class="hint">Distant landmarks can be hidden behind nearer buildings; the label marks where it stands.</p>':''}`;
-  openSheet('info');$('#goBtn').onclick=()=>startNav(it);
+  openSheet('info');for(const b of document.querySelectorAll('#infoBody .go'))b.onclick=()=>startNav(it,b.dataset.mode);
   if(!link)return;
   try{const j=await(await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`)).json();
     const sum=$('#sum');if(!sum)return;sum.innerHTML='';

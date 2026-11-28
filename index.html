@@ -107,6 +107,13 @@ button,select{font:inherit;color:inherit}
 .icon{width:46px;padding:0;justify-content:center}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #dist{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+.dh{position:relative;display:flex;width:100%;align-items:center;justify-content:center;gap:10px;min-height:26px;padding:12px 0 0;background:none;border:0;color:inherit;cursor:pointer;touch-action:none;font-size:13px;font-weight:600}
+.dh::before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,255,255,.5)}
+.dh .sum{display:none;align-items:center;gap:12px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;padding:4px 0 6px}
+.dh .sum i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
+#dist.min{padding-bottom:2px}#dist.min .dh{min-height:40px;padding-top:14px}#dist.min .dh .sum{display:flex}
+#dist.min .dr,#dist.min .chips{display:none}
+#dist.none{display:none}
 .dr{display:grid;grid-template-columns:76px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600}
 .dr span{display:flex;align-items:center;gap:7px}.dr span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 .dr input{width:100%;accent-color:var(--c);height:32px}
@@ -149,7 +156,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
-<div id="dist">
+<div id="dist"><button class="dh" id="dHandle" aria-expanded="true" aria-label="Hide distance sliders"><span class="sum" id="dSum"></span></button>
   <label class="dr hist" id="dHist"><span>History</span><input type="range" id="hrS" min="0" max="100" step="1" aria-label="History distance"><output id="hrO"></output></label>
   <label class="dr food" id="dFood"><span>Food</span><input type="range" id="frS" min="0" max="100" step="1" aria-label="Food and drink distance"><output id="frO"></output></label>
   <div class="chips" id="chips"><button class="chip" data-f="all">All</button><button class="chip" data-f="coffee">Coffee &amp; cake</button><button class="chip" data-f="eat">Eat</button><button class="chip" data-f="drink">Drinks</button><button class="chip" id="openNow">Open now</button></div>
@@ -197,7 +204,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 16 · faster, clearer map</p>
+  <p class="hint">Version 17 · fold-away distance panel</p>
 </div>
 
 <div id="intro">
@@ -227,9 +234,9 @@ const EYE=1.6;
 
 const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
   items:[],last:null,
-  on:{hist:true,sky:true,food:false,then:false,sun:false},tr:1,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
+  on:{hist:true,sky:true,food:false,then:false,sun:false},tr:1,distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
 try{const sv=JSON.parse(localStorage.getItem('cityLens')||'{}');if(sv.on)sv.on=Object.assign({hist:true,sky:true,food:false,then:false,sun:false},sv.on);Object.assign(st,sv,{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
-const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({tr:st.tr,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({distMin:st.distMin,tr:st.tr,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
 
 function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*6371e3*Math.asin(Math.sqrt(h))}
 function bear(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
@@ -1266,10 +1273,21 @@ const HR=[.2,10],SR=[1,20],FR=[.1,3],TR=[.1,3];
 const toKm=(v,[a,b])=>a*(b/a)**(v/100),toV=(km,[a,b])=>Math.round(100*Math.log(km/a)/Math.log(b/a));
 const fmtKm=km=>km<1?Math.round(km*1000/(km<.3?10:50))*(km<.3?10:50)+' m':(km<10?km.toFixed(1):Math.round(km))+' km';
 const hrS=$('#hrS'),srS=$('#srS'),frS=$('#frS'),trS=$('#trS');
-function showDist(){$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);$('#trO').textContent=fmtKm(st.tr);$('#dThen').classList.toggle('off',!st.on.then);
+function distSummary(){const sm=$('#dSum');sm.textContent='';
+  for(const[k,label,v]of[['hist','History',st.hr],['food','Food',st.fr],['then','Then',st.tr],['sky','Skyline',st.sr]]){if(!st.on[k])continue;
+    const e=document.createElement('span');e.className=k;e.innerHTML='<i></i>';e.append(`${label} ${fmtKm(v)}`);sm.appendChild(e)}}
+function setDistMin(m){st.distMin=m;const d=$('#dist'),h=$('#dHandle');d.classList.toggle('min',m);h.setAttribute('aria-expanded',!m);
+  h.setAttribute('aria-label',m?'Show distance sliders':'Hide distance sliders');save();requestAnimationFrame(()=>{showDist();if(st.items.length)geom()})}
+{const h=$('#dHandle');let y0=null,moved_=false;
+  h.addEventListener('pointerdown',e=>{y0=e.clientY;moved_=false;try{h.setPointerCapture(e.pointerId)}catch(_){}});
+  h.addEventListener('pointermove',e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>18&&!moved_){moved_=true;setDistMin(dy>0)}});
+  h.addEventListener('pointerup',()=>{if(y0!=null&&!moved_)setDistMin(!st.distMin);y0=null});
+  h.addEventListener('pointercancel',()=>{y0=null})}
+function showDist(){distSummary();$('#dist').classList.toggle('none',!(st.on.hist||st.on.food||st.on.then||st.on.sky));
+$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);$('#trO').textContent=fmtKm(st.tr);$('#dThen').classList.toggle('off',!st.on.then);
   $('#dFood').classList.toggle('off',!st.on.food);$('#chips').classList.toggle('off',!st.on.food);
   $('#dHist').classList.toggle('off',!st.on.hist);$('#dSky').classList.toggle('off',!st.on.sky);
-  const r=$('#dist').getBoundingClientRect();if(!r.height)return;maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
+  let r=$('#dist').getBoundingClientRect();if(!r.height){if(document.body.classList.contains('flat'))return;r=$('#bar').getBoundingClientRect();if(!r.height)return}maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
 hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);frS.value=toV(st.fr,FR);trS.value=toV(st.tr,TR);
 trS.oninput=()=>{st.tr=+toKm(+trS.value,TR).toFixed(2);showDist();soon()};trS.onchange=save;
 frS.oninput=()=>{st.fr=+toKm(+frS.value,FR).toFixed(2);showDist();soon()};
@@ -1279,7 +1297,7 @@ hrS.oninput=()=>{st.hr=+toKm(+hrS.value,HR).toFixed(2);showDist();soon()};
 srS.oninput=()=>{st.sr=+toKm(+srS.value,SR).toFixed(1);showDist();soon()};
 hrS.onchange=save;
 srS.onchange=()=>{save();if(bucket(st.sr)>sfr&&st.lat!=null)loadLayer('sky')};
-showDist();
+showDist();if(st.distMin)setDistMin(true);
 $('#lang').onchange=e=>{st.lang=e.target.value;save();st.last=null;refetch()};
 addEventListener('resize',()=>{showDist();if(st.items.length)geom()});
 

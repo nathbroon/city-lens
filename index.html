@@ -197,7 +197,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 14 · white route</p>
+  <p class="hint">Version 15 · camera beacon guidance</p>
 </div>
 
 <div id="intro">
@@ -681,27 +681,35 @@ function navUpdate(){
   $('#gText span').textContent=`${tour&&tour.active?(tour.home?'Heading back · ':`Stop ${tour.i+1} of ${tour.stops.length} · `):''}${fmtD(left)} · ${Math.max(1,Math.round(n.dur*left/Math.max(1,n.total)/60))} min ${n.mode==='bike'?'by bike':'walk'}${n.routed?'':' (straight line)'} · ${n.target.name}`;
 }
 function drawRoute(W,H,px,py,hf,now){
-  const n=nav;if(!n||st.lat==null)return;
-  const col=getComputedStyle(document.documentElement).getPropertyValue('--'+n.target.k).trim()||'#fff';
-  // project the path ahead onto the ground plane
-  const pos=n.pts[n.idx].s,seg=[];let cur=[];
-  for(let i=n.idx;i<n.pts.length&&n.pts[i].s-pos<350;i++){
-    const p=n.pts[i],d=dist(st.lat,st.lon,p.lat,p.lon),rel=norm(bear(st.lat,st.lon,p.lat,p.lon)-st.heading);
-    if(d<3||Math.abs(rel)>70){if(cur.length>1)seg.push(cur);cur=[];continue}
-    cur.push([px(rel),py(deg(Math.atan2(-EYE,d))),d]);
-  }
-  if(cur.length>1)seg.push(cur);
-  rcx.lineCap='round';rcx.lineJoin='round';
-  for(const c of seg){
-    rcx.beginPath();c.forEach(([x,y],k)=>k?rcx.lineTo(x,y):rcx.moveTo(x,y));
-    rcx.setLineDash([]);rcx.strokeStyle='rgba(5,8,12,.45)';rcx.lineWidth=15;rcx.stroke();
-    rcx.strokeStyle='#fff';rcx.lineWidth=8;rcx.stroke();
-  }
-  rcx.setLineDash([]);
-  // direction to a point ~20 m along the route turns the card's arrow
-  const la=n.pts.find(p=>p.s>pos+20)||n.pts[n.pts.length-1];
-  const rel=norm(bear(st.lat,st.lon,la.lat,la.lon)-st.heading);
+  // Camera view guidance needs only the compass: a beacon over the next turn, or an edge arrow when it's off-screen
+  const n=nav;if(!n||st.lat==null||n.arrived)return;const c=rcx;
+  const pos=n.pts[n.idx].s,next=n.steps.find(x=>x.s>pos+12&&x.type!=='depart'),wpS=next?next.s:n.total;
+  const far=wpS-pos>150,aim=far?(n.pts.find(p=>p.s>=pos+60)||n.pts[n.pts.length-1]):(n.pts.find(p=>p.s>=wpS)||n.pts[n.pts.length-1]);
+  const rel=norm(bear(st.lat,st.lon,aim.lat,aim.lon)-st.heading),hy=py(0);
+  // the card arrow uses the same direction
   $('#gArrow svg').style.transform=`rotate(${rel.toFixed(1)}deg)`;
+  const label=(far||!next?'Continue':next.text).replace(/^(.{30}).+$/,'$1…'),sub=fmtD(Math.max(0,wpS-pos));
+  const pill=(x,y,t1,t2)=>{c.font='700 15px system-ui';const w1=c.measureText(t1).width;c.font='600 12.5px system-ui';const w=Math.max(w1,c.measureText(t2).width)+28;
+    const L=Math.max(8,Math.min(W-8-w,x-w/2));c.fillStyle='rgba(5,8,12,.72)';c.beginPath();c.roundRect?c.roundRect(L,y-46,w,46,14):c.rect(L,y-46,w,46);c.fill();
+    c.textAlign='center';c.fillStyle='#fff';c.font='700 15px system-ui';c.fillText(t1,L+w/2,y-26);c.font='600 12.5px system-ui';c.globalAlpha=.8;c.fillText(t2,L+w/2,y-10);c.globalAlpha=1};
+  if(Math.abs(rel)<hf-4){
+    const x=px(rel),base=Math.min(Math.max(hy+8,420),maxY-10),topY=Math.max(Math.min(base-60,400),base-130),pulse=(now%1600)/1600;
+    const g=c.createLinearGradient(0,topY,0,base);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.25,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,.95)');
+    c.strokeStyle='rgba(5,8,12,.45)';c.lineWidth=7;c.beginPath();c.moveTo(x,topY+30);c.lineTo(x,base);c.stroke();
+    c.strokeStyle=g;c.lineWidth=3.5;c.beginPath();c.moveTo(x,topY);c.lineTo(x,base);c.stroke();
+    c.beginPath();c.ellipse(x,base,10+pulse*26,(10+pulse*26)*.32,0,0,7);c.strokeStyle=`rgba(255,255,255,${.8*(1-pulse)})`;c.lineWidth=2;c.stroke();
+    c.beginPath();c.ellipse(x,base,7,2.4,0,0,7);c.fillStyle='#fff';c.fill();
+    c.save();c.translate(x,topY+18);c.rotate(Math.PI/4);c.fillStyle='#fff';c.strokeStyle='rgba(5,8,12,.6)';c.lineWidth=2;c.fillRect(-8,-8,16,16);c.strokeRect(-8,-8,16,16);c.restore();
+    // label beside the diamond, on whichever side has room
+    c.font='700 15px system-ui';const lw=Math.max(c.measureText(label).width,90)+28,side=x+18+lw<W-6?1:-1,lx=side>0?x+18:x-18-lw;
+    pill(lx+lw/2,topY+18+23,label,sub);
+  }else{
+    const right=rel>0,back=Math.abs(rel)>150,x=right?W-34:34,y=Math.max(150,Math.min(maxY-40,hy));
+    c.save();c.translate(x,y);if(!right)c.scale(-1,1);
+    c.beginPath();c.moveTo(-14,-24);c.lineTo(10,0);c.lineTo(-14,24);c.lineWidth=13;c.lineCap='round';c.lineJoin='round';c.strokeStyle='rgba(5,8,12,.5)';c.stroke();
+    c.lineWidth=7;c.strokeStyle='#fff';c.stroke();c.restore();
+    pill(right?W-60:60,y-34,back?'Turn around':right?'Turn right':'Turn left',`${Math.round(Math.abs(rel))}° · ${sub} to go`);
+  }
 }
 /* ---------- walking tour ---------- */
 let tour=null,plan=null;const tcfg={len:45,theme:'mix'};

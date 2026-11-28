@@ -8,7 +8,7 @@
 <style>
 /* VOICE: a calm heads-up display; IDEA: a surveyor's sighting scope; PICTURE: the live camera;
    COLOUR: glass panels, red-orange for history, sky blue for skyline; TYPE: system UI; LAYOUT: compass top, toggles bottom */
-:root{--hist:#ff6a3d;--sky:#3cc8ff;--food:#ffc93c;--then:#d9b48c;--sun:#ffd25e;--tour:#9be27a;--wx:#8fd0ff;--night:#b9a6ff;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
+:root{--hist:#ff6a3d;--sky:#3cc8ff;--food:#ffc93c;--sun:#ffd25e;--tour:#9be27a;--wx:#8fd0ff;--night:#b9a6ff;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
@@ -44,22 +44,6 @@ body.nav #sunInfo{top:calc(env(safe-area-inset-top) + 304px)}
 .times li b{font-weight:600}.times li span{font-variant-numeric:tabular-nums;white-space:nowrap}
 .times li.gold b::before,.times li.blue b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#ffb43d}.times li.blue b::before{background:#5a8cff}
 .big{font-size:17px;font-weight:600;margin:4px 0 10px}
-#thenV{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;background:#000}#thenV.cam{background:rgba(0,0,0,.15)}
-#thenStage{position:relative;flex:1;min-height:0}#thenStage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#thenV.cam #nowImg{display:none}#nowMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;text-align:center;font-size:14px;opacity:.75;pointer-events:none}
-#thenFade b{font-weight:700}
-#thenV.open{display:flex}
-#thenImg{transition:opacity .1s}
-#thenBar{background:rgba(10,14,20,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:14px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);-webkit-user-select:text;user-select:text}
-#thenBar h2{font-size:19px;line-height:1.2;margin:0 44px 4px 0}
-#thenBar .meta{font-size:13px;opacity:.78;margin-bottom:8px}
-#thenFade{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;font-weight:600;margin:6px 0 10px}
-#thenFade input{width:100%;accent-color:var(--then);height:32px}
-#thenV .close{top:calc(env(safe-area-inset-top) + 14px);background:rgba(10,14,20,.7);color:#fff}
-#nowSrc .chip[aria-pressed=true]{background:var(--then);border-color:var(--then);color:#1a120a}
-#thenBar a{color:#9fdcff}
-#thenBar .credit{font-size:11.5px;opacity:.7;margin-top:8px}
-.ic.ph{overflow:hidden;background:#222}.ic.ph img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(.25)}
 
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg .chip[aria-pressed=true]{background:var(--tour);border-color:var(--tour);color:#0f1a0a}
 .row input[type=checkbox]{width:24px;height:24px;accent-color:var(--tour)}
@@ -103,7 +87,7 @@ body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
 .tx{min-width:0;overflow:hidden}
 .pill b{display:block;font-weight:600;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .pill span{display:block;font-size:12px;line-height:1.25;opacity:.78}
-.sky{--c:var(--sky)}.hist{--c:var(--hist)}.food{--c:var(--food)}.then{--c:var(--then)}.sun{--c:var(--sun)}.tour{--c:var(--tour)}.wx{--c:var(--wx)}.night{--c:var(--night)}
+.sky{--c:var(--sky)}.hist{--c:var(--hist)}.food{--c:var(--food)}.sun{--c:var(--sun)}.tour{--c:var(--tour)}.wx{--c:var(--wx)}.night{--c:var(--night)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips.off{display:none}
 .chip{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;font-size:13.5px;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--food);border-color:var(--food);color:#14110a}
@@ -203,7 +187,7 @@ body.light .pill span,body.light .tog small{opacity:.72}
 body.light .pill .op{color:#0a8a3a}body.light .pill .cl{color:#c0392b}
 body.light .sheet .open{color:#0a8a3a}body.light .sheet .closed{color:#c0392b}
 body.light .wxc .hrs .rp{color:#0a6bc4}
-#intro,#thenV{color:#fff}
+#intro{color:#fff}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
 </style>
 </head>
@@ -221,7 +205,6 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <label class="dr hist" id="dHist"><span>History</span><input type="range" id="hrS" min="0" max="100" step="1" aria-label="History distance"><output id="hrO"></output></label>
   <label class="dr food" id="dFood"><span>Food</span><input type="range" id="frS" min="0" max="100" step="1" aria-label="Food and drink distance"><output id="frO"></output></label>
   <div class="chips" id="chips"><button class="chip" data-f="all">All</button><button class="chip" data-f="coffee">Coffee &amp; cake</button><button class="chip" data-f="eat">Eat</button><button class="chip" data-f="drink">Drinks</button><button class="chip" id="openNow">Open now</button></div>
-  <label class="dr then" id="dThen"><span>Then</span><input type="range" id="trS" min="0" max="100" step="1" aria-label="Then and now distance"><output id="trO"></output></label>
   <label class="dr sky" id="dSky"><span>Skyline</span><input type="range" id="srS" min="0" max="100" step="1" aria-label="Skyline distance"><output id="srO"></output></label>
 </div>
 <button id="tExp" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></button>
@@ -230,17 +213,10 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
 <div class="sheet wx" id="wxS" role="dialog" aria-label="Weather"><button class="close" data-close aria-label="Close">×</button><h2>Weather here</h2><div class="wxc" id="wxSheetCard" style="background:transparent;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none"></div><div id="wxMore"></div></div>
 <div class="sheet night" id="nightS" role="dialog" aria-label="Night sky"><button class="close" data-close aria-label="Close">×</button><div id="nightBody"></div></div>
 <div class="sheet sun" id="sunS" role="dialog" aria-label="Sun times"><button class="close" data-close aria-label="Close">×</button><div id="sunBody"></div></div>
-<div id="thenV" role="dialog" aria-label="Then and now"><div id="thenStage"><img id="nowImg" alt=""><img id="thenImg" alt=""><div id="nowMsg"></div></div><button class="close" id="thenX" aria-label="Close">×</button>
-  <div id="thenBar"><h2 id="thenT"></h2><div class="meta" id="thenM"></div>
-  <div class="seg" id="nowSrc" style="margin-bottom:4px"><button class="chip" data-v="photo">Recent photo</button><button class="chip" data-v="camera">Live camera</button></div>
-  <div id="thenFade"><span><b>Now</b> <span id="nowY"></span></span><input type="range" id="thenO" min="0" max="100" value="60" aria-label="Fade between now and then"><span><b>Then</b> <span id="thenY"></span></span></div>
-  <div class="gos"><button class="go then" id="thenGo">Walk to this spot</button></div>
-  <p class="hint" id="thenHint"></p>
-  <p class="credit" id="thenC"></p><p class="credit" id="nowC"></p></div></div>
 <div class="sheet tour" id="tourS" role="dialog" aria-label="Walking tour"><button class="close" data-close aria-label="Close">×</button>
   <h2>Walking tour</h2>
   <div class="row"><label>Length</label><div class="seg" id="tLen"><button class="chip" data-v="20">20 min</button><button class="chip" data-v="45">45 min</button><button class="chip" data-v="90">90 min</button></div></div>
-  <div class="row"><label>Theme</label><div class="seg" id="tTheme"><button class="chip" data-v="mix">Mixed</button><button class="chip" data-v="landmarks">Landmarks</button><button class="chip" data-v="then">Then &amp; now</button></div></div>
+  <div class="row"><label>Theme</label><div class="seg" id="tTheme"><button class="chip" data-v="mix">Mixed</button><button class="chip" data-v="landmarks">Landmarks</button></div></div>
   <div class="row"><label for="tCafe">Coffee stop on the way</label><input type="checkbox" id="tCafe"></div>
   <div class="row"><label for="tLoop">Finish where I started</label><input type="checkbox" id="tLoop" checked></div>
   <div class="row"><label for="tVoice">Read each stop aloud</label><input type="checkbox" id="tVoice" checked></div>
@@ -254,7 +230,6 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <button class="tog hist" id="tHist" aria-pressed="true"><i></i>History <small id="nHist"></small></button>
   <button class="tog food" id="tFood" aria-pressed="false"><i></i>Food <small id="nFood"></small></button>
   <button class="tog sky" id="tSky" aria-pressed="true"><i></i>Skyline <small id="nSky"></small></button>
-  <button class="tog then" id="tThen" aria-pressed="false"><i></i>Then &amp; now <small id="nThen"></small></button>
   <button class="tog sun" id="tSun" aria-pressed="false"><i></i>Sun</button>
   <button class="tog wx" id="tWx" aria-pressed="false"><i></i>Weather</button>
   <button class="tog night" id="tNight" aria-pressed="false"><i></i>Night sky</button>
@@ -272,7 +247,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <div class="row"><label for="theme">Appearance</label><select id="theme"><option value="auto">Automatic (day/night)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 22 · compact weather</p>
+  <p class="hint">Version 23 · steady camera; Then & now removed</p>
 </div>
 
 <div id="intro">
@@ -300,9 +275,9 @@ const EYE=1.6;
 
 const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
   items:[],last:null,
-  theme:'auto',on:{hist:true,sky:true,food:false,then:false,sun:false,wx:false,night:false},tr:1,distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
-try{const sv=JSON.parse(localStorage.getItem('cityLens')||'{}');if(sv.on)sv.on=Object.assign({hist:true,sky:true,food:false,then:false,sun:false,wx:false,night:false},sv.on);Object.assign(st,sv,{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
-const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({theme:st.theme,distMin:st.distMin,tr:st.tr,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
+  theme:'auto',on:{hist:true,sky:true,food:false,sun:false,wx:false,night:false},distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:(navigator.language||'en').slice(0,2)==='da'?'da':'en'};
+try{const sv=JSON.parse(localStorage.getItem('cityLens')||'{}');if(sv.on){sv.on=Object.assign({hist:true,sky:true,food:false,sun:false,wx:false,night:false},sv.on);delete sv.on.then}Object.assign(st,sv,{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({theme:st.theme,distMin:st.distMin,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
 
 function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*6371e3*Math.asin(Math.sqrt(h))}
 function bear(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
@@ -342,11 +317,31 @@ function startOrientation(){
   addEventListener('deviceorientationabsolute',e=>onOri(e,true));
   addEventListener('deviceorientation',e=>onOri(e,false));
 }
+// Camera: use the plain main back camera (not ultra-wide/telephoto or the multi-lens virtual camera that
+// switches lenses by itself, which makes the view jump in size), remember it, and restart cleanly on return.
+let camStream=null,camStarted=false,camBusy=false;
+function stopCamera(){try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null}
+function pickBack(devs){const v=devs.filter(d=>d.kind==='videoinput');
+  return v.find(d=>/^back camera$/i.test(d.label))||v.find(d=>/back|rear|environment|bagside|arrière|rück/i.test(d.label)&&!/ultra|tele|dual|triple|0[.,]5/i.test(d.label))||null}
+const openStream=id=>navigator.mediaDevices.getUserMedia({audio:false,video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
 async function startCamera(){
-  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
-    const v=$('#cam');v.srcObject=s;await v.play();camOk=true}
-  catch(e){$('#fallback').style.display='block';note('No camera available, so showing a plain backdrop.')}
+  if(camBusy)return;camBusy=true;camStarted=true;stopCamera();const v=$('#cam');
+  try{
+    let id=null,s=null;try{id=localStorage.getItem('clCam')}catch(e){}
+    if(id){try{s=await openStream(id)}catch(e){s=null}}
+    if(!s){s=await openStream(null);
+      try{const b=pickBack(await navigator.mediaDevices.enumerateDevices()),cur=s.getVideoTracks()[0].getSettings().deviceId;
+        if(b&&b.deviceId&&b.deviceId!==cur){s.getTracks().forEach(t=>t.stop());s=await openStream(b.deviceId)}
+        const used=s.getVideoTracks()[0].getSettings().deviceId;if(used)localStorage.setItem('clCam',used)}catch(e){}}
+    camStream=s;v.srcObject=s;await v.play();camOk=true;if(!st.explore)$('#fallback').style.display='none';
+    s.getVideoTracks()[0].addEventListener('ended',()=>{if(document.visibilityState==='visible')setTimeout(startCamera,200)});
+  }catch(e){camOk=false;$('#fallback').style.display='block';note('No camera available, so showing a plain backdrop.')}
+  camBusy=false;
 }
+function checkCamera(){if(!camStarted||st.explore)return;const v=$('#cam'),t=camStream&&camStream.getVideoTracks()[0];
+  if(!t||t.readyState!=='live'||!v.videoWidth)startCamera();else if(v.paused)v.play().catch(()=>startCamera())}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(checkCamera,300)});
+addEventListener('pageshow',e=>{if(e.persisted)setTimeout(checkCamera,300)});
 function startGeo(){
   if(!navigator.geolocation){useDemo();return}
   navigator.geolocation.watchPosition(p=>{st.demo=false;st.lat=p.coords.latitude;st.lon=p.coords.longitude;st.acc=p.coords.accuracy;try{localStorage.setItem('clLast',JSON.stringify([+st.lat.toFixed(3),+st.lon.toFixed(3)]))}catch(e){}onMove()},
@@ -364,13 +359,13 @@ function onMove(){
   if(!st.last||dist(st.lat,st.lon,st.last.lat,st.last.lon)>300) refetch();
   else if(!st.gpos||dist(st.lat,st.lon,st.gpos.lat,st.gpos.lon)>15) geom();
 }
-const load={hist:'',sky:'',food:'',then:''},seq={hist:0,sky:0,food:0,then:0},FETCHERS={};let ffr=0;
+const load={hist:'',sky:'',food:''},seq={hist:0,sky:0,food:0},FETCHERS={};let ffr=0;
 const timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const bucket=r=>r<=5?5:r<=10?10:20;let sfr=0;
-const cacheKey=(k,lat,lon)=>`cl3:${k}:${k==='hist'?st.lang:k==='sky'?sfr:k==='then'?3:ffr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
+const cacheKey=(k,lat,lon)=>`cl3:${k}:${k==='hist'?st.lang:k==='sky'?sfr:ffr}:${lat.toFixed(2)},${lon.toFixed(2)}`;
 function refetch(){
   if(st.lat==null)return;st.last={lat:st.lat,lon:st.lon};
-  loadLayer('hist');loadLayer('sky');loadLayer('food');loadLayer('then');
+  loadLayer('hist');loadLayer('sky');loadLayer('food');
 }
 function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build()}
 // plain copy of an item without on-screen state, so cached data never carries stale DOM fields
@@ -385,7 +380,7 @@ async function loadLayer(k){
     const items=await FETCHERS[k](lat,lon,part=>{if(my===seq[k])apply(k,part.map(clean))});if(my!==seq[k])return;
     const store=items.map(clean);load[k]='';apply(k,items.map(clean));
     try{localStorage.setItem(key,JSON.stringify({t:Date.now(),items:store}))}catch(e){}
-    if(!items.length)note({hist:'No Wikipedia articles found nearby.',sky:'No named landmarks found nearby. Try a bigger skyline radius.',food:'No places to eat or drink found nearby.',then:'No old photos found nearby on Wikimedia Commons.'}[k]);
+    if(!items.length)note({hist:'No Wikipedia articles found nearby.',sky:'No named landmarks found nearby. Try a bigger skyline radius.',food:'No places to eat or drink found nearby.'}[k]);
   }catch(e){
     if(my!==seq[k])return;load[k]='error';
     note(k==='hist'?'Could not reach Wikipedia. Retrying shortly.':'OpenStreetMap is busy. Retrying shortly.');
@@ -461,6 +456,7 @@ function mergeSky(osm,wd){
   return[...best.values()];
 }
 FETCHERS.sky=fetchSky;
+const plain=h=>{try{return(new DOMParser().parseFromString(String(h||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return''}};
 const FOODKIND={restaurant:['Restaurant','eat','restaurant'],fast_food:['Fast food','eat','burger'],cafe:['Café','coffee','cafe'],ice_cream:['Ice cream','coffee','icecream'],
   bar:['Bar','drink','bar'],pub:['Pub','drink','pub'],biergarten:['Beer garden','drink','pub'],bakery:['Bakery','coffee','bakery'],coffee:['Coffee','coffee','cafe']};
 async function fetchFood(lat,lon){
@@ -479,34 +475,6 @@ nwr["shop"~"^(bakery|coffee)$"]["name"];
   }).filter(Boolean);
 }
 FETCHERS.food=fetchFood;
-// Then & now: geotagged photos on Wikimedia Commons taken before 1970
-const plain=h=>{try{return(new DOMParser().parseFromString(String(h||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return''}};
-const oldYear=t=>{const m=String(t||'').match(/\b(18[4-9]\d|19[0-6]\d)\b/);return m?+m[1]:0};
-async function fetchThen(lat,lon){
-  const C='https://commons.wikimedia.org/w/api.php?format=json&origin=*';
-  const r=await fetch(`${C}&action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=3000&gsnamespace=6&gslimit=500`,{signal:timeout(15000)});
-  if(!r.ok)throw new Error(r.status);
-  const geo=((await r.json()).query?.geosearch||[]).filter(g=>/\.(jpe?g|png|tiff?)$/i.test(g.title));
-  // titles mentioning an old year first, then the nearest
-  geo.sort((a,b)=>(oldYear(b.title)?1:0)-(oldYear(a.title)?1:0)||a.dist-b.dist);
-  const pos=new Map(geo.map(g=>[g.title,g])),out=[],pick=geo.slice(0,200);
-  for(let i=0;i<pick.length;i+=50){
-    const body=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'1200',
-      iiextmetadatafilter:'DateTimeOriginal|ImageDescription|Artist|LicenseShortName|ObjectName',titles:pick.slice(i,i+50).map(g=>g.title).join('|')});
-    try{const j=await(await fetch(`${C}`,{method:'POST',body,signal:timeout(20000)})).json();
-      for(const pg of Object.values(j.query?.pages||{})){
-        const ii=pg.imageinfo?.[0];if(!ii)continue;const md=ii.extmetadata||{},g=pos.get(pg.title);if(!g)continue;
-        const yr=oldYear(plain(md.DateTimeOriginal?.value))||oldYear(pg.title);if(!yr)continue;
-        const nm=plain(md.ObjectName?.value)||pg.title.replace(/^File:/,'').replace(/\.[a-z]+$/i,'').replace(/_/g,' ');
-        const th=ii.thumburl||ii.url;
-        out.push({k:'then',id:'c'+pg.pageid,name:nm.slice(0,90),year:yr,img:th,thumb:th.replace(/\/\d+px-/,'/120px-'),page:ii.descriptionurl,
-          artist:plain(md.Artist?.value).slice(0,120),lic:plain(md.LicenseShortName?.value),desc:plain(md.ImageDescription?.value).slice(0,400),lat:g.lat,lon:g.lon,wiki:''});
-      }}catch(e){if(!out.length&&i===0)throw e}
-    if(out.length>=60)break;
-  }
-  return out;
-}
-FETCHERS.then=fetchThen;
 // Small opening_hours reader for the common forms ("Mo-Fr 08:00-17:00; Sa 10:00-14:00; Su off", "24/7").
 // Returns {open:true|false, until:'22:00'} or null when the hours use a form it doesn't understand.
 const DN=['Su','Mo','Tu','We','Th','Fr','Sa'];
@@ -602,7 +570,7 @@ const HISTICON=[
 [/park|have\b|garden|skov|forest|\bsø\b|lake|strand|beach|botanisk|botanical/i,'tree'],
 [/tårn|tower|turm|\btour\b/i,'tower'],[/statue|monument|mindesmærke|skulptur|sculpture|memorial/i,'monument'],[/mølle|windmill|mill\b/i,'windmill'],
 [/gade|\bvej\b|street|road|plads|square|torv|kvarter|district|bydel|allé|\bgate\b/i,'street']];
-const iconFor=it=>it.k==='tour'?'pin':it.k==='then'?'museum':it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);
+const iconFor=it=>it.k==='tour'?'pin':it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);
 /* ---------- sun ---------- */
 // Solar position from standard low-precision formulas (accurate to well under a degree)
 const J1970=2440588,J2000=2451545,OBL=rad(23.4397);
@@ -951,8 +919,8 @@ function planTour(){
   if(st.lat==null)return null;
   const walkM=tcfg.len*60*1.3*.7,nStops=Math.max(3,Math.min(10,Math.round(tcfg.len/9))),F=1.3,loop=$('#tLoop').checked;
   for(const i of st.items){i.d=dist(st.lat,st.lon,i.lat,i.lon)}
-  const pool=st.items.filter(i=>i.d<walkM/2&&(tcfg.theme==='then'?i.k==='then':tcfg.theme==='landmarks'?(i.k==='sky'||(i.k==='hist'&&NOTABLE.has(iconFor(i)))):(i.k==='hist'||i.k==='sky'||i.k==='then')));
-  const interest=i=>i.k==='sky'?1.6+(i.known?.3:0):i.k==='then'?1.4+(i.year<1920?.3:0):NOTABLE.has(iconFor(i))?1.8:iconFor(i)==='street'?.6:1;
+  const pool=st.items.filter(i=>i.d<walkM/2&&(tcfg.theme==='landmarks'?(i.k==='sky'||(i.k==='hist'&&NOTABLE.has(iconFor(i)))):(i.k==='hist'||i.k==='sky')));
+  const interest=i=>i.k==='sky'?1.6+(i.known?.3:0):NOTABLE.has(iconFor(i))?1.8:iconFor(i)==='street'?.6:1;
   let cur={lat:st.lat,lon:st.lon},used=0;const stops=[];
   while(stops.length<nStops){
     let best=null,bs=-1;
@@ -978,7 +946,7 @@ $('#tMake').onclick=async()=>{
   if(!plan||!plan.stops.length){sum.textContent='Not enough places nearby for that tour yet. Wait for places to load, or try another theme or a longer tour.';$('#tStart').hidden=true;return}
   let prev=plan.start;
   for(const x of plan.stops){const li=document.createElement('li');li.innerHTML='<div><b></b><span></span></div><em></em>';
-    li.querySelector('b').textContent=x.name;li.querySelector('span').textContent=x.k==='then'?`Old photo · ${x.year}`:x.k==='food'?`${x.kind} stop`:x.k==='sky'?x.kind:'History';
+    li.querySelector('b').textContent=x.name;li.querySelector('span').textContent=x.k==='food'?`${x.kind} stop`:x.k==='sky'?x.kind:'History';
     li.querySelector('em').textContent=fmtD(dist(prev.lat,prev.lon,x.lat,x.lon));list.appendChild(li);prev=x}
   sum.textContent='Working out the walking route…';$('#tStart').hidden=false;
   try{const pts=[plan.start,...plan.stops,...(plan.loop?[plan.start]:[])].slice(0,25).map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
@@ -993,7 +961,6 @@ $('#tStart').onclick=()=>{
   startNav(tour.stops[0],'foot');
 };
 async function stopSummary(x){
-  if(x.k==='then')return{text:`A photo from ${x.year}. ${x.desc||''}`.trim(),img:x.thumb.replace('/120px-','/400px-')};
   if(x.k==='food')return{text:`Time for a break at ${x.name}, a ${x.kind.toLowerCase()}${x.cuisine?' serving '+x.cuisine.toLowerCase():''}.`};
   let lang=x.lang||st.lang,title=x.k==='hist'?x.name:'';
   if(x.k==='sky'&&x.wiki&&x.wiki.includes(':')){lang=x.wiki.split(':')[0];title=x.wiki.slice(x.wiki.indexOf(':')+1)}
@@ -1006,9 +973,9 @@ async function openStop(arrived){
   if(!x){b.innerHTML=`<p class="step">Tour complete</p><h2>${tour.loop?'Back where you started':'All stops visited'}</h2><p>You visited ${n} stops. Thanks for walking with City Lens.</p><div class="gos"><button class="go" id="sEnd">Finish</button></div>`;
     $('#sEnd').onclick=endTour;openSheet('stopS');speak('Tour complete. Thanks for walking with City Lens.');return}
   b.innerHTML=`<p class="step">${arrived?'You’ve arrived · ':''}Stop ${tour.i+1} of ${n}</p><h2></h2><div id="stopSum"><p>Loading…</p></div>
-    <div class="gos"><button class="go" id="sNext">${tour.i+1<n?'Next stop':tour.loop?'Head back':'Finish tour'}</button>${x.k==='then'?'<button class="go then" id="sThen">Then &amp; now</button>':''}<button class="go" id="sEnd" style="background:transparent;color:#fff;border:1px solid var(--line)">End tour</button></div>`;
+    <div class="gos"><button class="go" id="sNext">${tour.i+1<n?'Next stop':tour.loop?'Head back':'Finish tour'}</button><button class="go" id="sEnd" style="background:transparent;color:#fff;border:1px solid var(--line)">End tour</button></div>`;
   b.querySelector('h2').textContent=x.name;openSheet('stopS');
-  $('#sNext').onclick=nextStop;$('#sEnd').onclick=endTour;if(x.k==='then')$('#sThen').onclick=()=>openThen(Object.assign({},x,{d:dist(st.lat,st.lon,x.lat,x.lon),b:bear(st.lat,st.lon,x.lat,x.lon)}));
+  $('#sNext').onclick=nextStop;$('#sEnd').onclick=endTour;
   const sm=await stopSummary(x),box=$('#stopSum');if(!box)return;box.innerHTML='';
   if(sm.img){const im=new Image();im.alt='';im.src=sm.img;box.appendChild(im)}
   const p=document.createElement('p');p.textContent=sm.text;box.appendChild(p);
@@ -1132,7 +1099,7 @@ function drawFlat(){
   if(flat.width!==Math.round(W*dpr)||flat.height!==Math.round(H*dpr)){flat.width=Math.round(W*dpr);flat.height=Math.round(H*dpr)}
   const c=fx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=TH.mapbg;c.fillRect(0,0,W,H);
   const top=110,bottom=H-96,cx=W/2,cy=top+(bottom-top)*.6;
-  const base=Math.max(200,Math.min(500,1000*Math.max(st.on.hist?st.hr:0,st.on.food?st.fr:0,st.on.then?st.tr:0,.3)));
+  const base=Math.max(200,Math.min(500,1000*Math.max(st.on.hist?st.hr:0,st.on.food?st.fr:0,.3)));
   const K=Math.min(W/2-16,(bottom-top)*.6)/base,sc=K*mapZoom,fol=!fm.free,rotD=fol?st.heading:fm.rot,h=rad(rotD),ch=Math.cos(h),sh=Math.sin(h);
   const oy=fol?st.lat:fm.olat,ox=fol?st.lon:fm.olon,ce=fol?0:fm.ce,cn=fol?0:fm.cn,kx=111320*Math.cos(rad(oy));
   G={cx,cy,K,sc,h,rotD,ox,oy,ce,cn};
@@ -1170,7 +1137,6 @@ function drawFlat(){
   const imp=it=>{if(nav&&it===nav.target)return 100;const ic=iconFor(it),d=(it.d||0)/2000;
     if(it.k==='sky')return 5+(it.known?1:0)+Math.min(3,(it.h||0)/40)-d;
     if(it.k==='hist')return(NOTABLE.has(ic)?4:ic==='book'?1.5:ic==='street'?1:2.5)-d;
-    if(it.k==='then')return 2.5+(it.year<1920?.5:0)-d;
     if(it.k==='food')return 2+(it.os&&it.os.open?.5:0)-d;return 1-d};
   const MINSEP=48,MAX=Math.max(8,Math.round(W*H/26000)),kept=[];
   const cand=shown.filter(it=>st.on[it.k]||(nav&&it===nav.target)).map(it=>{const[x,y]=XY(it.lat,it.lon);return{it,x,y,s:imp(it),n:0}})
@@ -1289,25 +1255,21 @@ function geom(){
   const sky=st.items.filter(i=>i.k==='sky'&&i.d<=st.sr*1000*(i.kind==='Peak'?2:1)&&i.d>25).sort((a,b)=>b.score-a.score).slice(0,40);
   for(const i of st.items)if(i.k==='food')i.os=openState(i.oh);
   const food=st.items.filter(i=>i.k==='food'&&i.d<=st.fr*1000&&(st.ff==='all'||i.cat===st.ff)&&!(st.openNow&&i.os&&!i.os.open)).sort((a,b)=>a.d-b.d).slice(0,40);
-  const then=st.items.filter(i=>i.k==='then'&&i.d<=st.tr*1000).sort((a,b)=>a.d-b.d).slice(0,30);
-  $('#nThen').textContent=then.length;
   $('#nHist').textContent=hist.length;$('#nSky').textContent=sky.length;$('#nFood').textContent=food.length;
-  shown=[...sky,...food,...then,...hist];
+  shown=[...sky,...food,...hist];
   if(nav){const t=nav.target;t.d=dist(st.lat,st.lon,t.lat,t.lon);t.b=bear(st.lat,st.lon,t.lat,t.lon);t.e=t.k==='sky'?deg(Math.atan2((t.h||30)-EYE,Math.max(t.d,20))):0;
     shown=[t,...shown.filter(i=>i.id!==t.id)]}
   for(const it of shown){
     if(!it.el){it.el=document.createElement('div');it.el.className='lbl '+it.k+(nav&&it===nav.target?' tgt':'');
-      it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><i class="ic'+(it.k==='then'?' ph':'')+'">'+(it.k==='then'?'<img alt="" loading="lazy">':svgIcon(iconFor(it)))+'</i><div class="tx"><b></b><span></span></div></div>';
-      if(it.k==='then'){const im=it.el.querySelector('img');im.src=it.thumb;im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{innerHTML:svgIcon('museum')}))}}
+      it.el.innerHTML=(it.k==='sky'?'<i class="stem"></i>':'')+'<div class="pill"><i class="ic">'+svgIcon(iconFor(it))+'</i><div class="tx"><b></b><span></span></div></div>';
       it.el.querySelector('b').textContent=it.name;it.el.querySelector('.pill').addEventListener('click',()=>openInfo(it));layer.appendChild(it.el)}
     if(it.k==='food'){const sp=it.el.querySelector('span');sp.textContent=`${it.cuisine||it.kind} · ${fmtD(it.d)}`;
       if(it.os){const o=document.createElement('em');o.className=it.os.open?'op':'cl';o.style.fontStyle='normal';o.textContent=it.os.open?' · Open':' · Closed';sp.appendChild(o)}}
-    else if(it.k==='then')it.el.querySelector('span').textContent=`${it.year} · ${fmtD(it.d)}`;
     else it.el.querySelector('span').textContent=it.k==='sky'?`${it.kind} · ${fmtD(it.d)}${it.known?' · '+Math.round(it.h)+' m':''}`:fmtD(it.d)+' '+cardOf(it.b);
   }
   const keepEl=new Set(shown.map(i=>i.el));
   for(const el of layer.querySelectorAll('.lbl'))if(!keepEl.has(el)){el.style.display='none';if(el._it){el._it.vis=false;el._it.op=0}}
-  for(const it of shown){it.el._it=it;const far=nav&&it===nav.target?0:Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr,then:st.tr}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
+  for(const it of shown){it.el._it=it;const far=nav&&it===nav.target?0:Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
     it.el.style.setProperty('--s',it.sc);const hid=it.el.style.display!=='block';if(hid)it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth*it.sc;it.hh=p.offsetHeight*it.sc;if(hid)it.el.style.display='none'}
 }
 function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;if(nav)nav.target.el=null;geom()}
@@ -1343,12 +1305,12 @@ function frame(){
   $('#horizon').style.transform=`translateY(${hy}px)`;
   if(fb.style.display==='block')fb.style.setProperty('--hy',Math.round(hy)+'px');
   // ground tags: distance maps (log scale) onto the band below the horizon — near = low, far = just under the horizon
-  const dmin=20,dmax=Math.max(st.on.hist?st.hr*1000:0,st.on.food?st.fr*1000:0,st.on.then?st.tr*1000:0,nav&&nav.target.k!=='sky'?Math.min(nav.target.d||0,10000):0,150);
+  const dmin=20,dmax=Math.max(st.on.hist?st.hr*1000:0,st.on.food?st.fr*1000:0,nav&&nav.target.k!=='sky'?Math.min(nav.target.d||0,10000):0,150);
   const band=Math.max(70,Math.min(H*.46,maxY-hy-34));
   const gy=d=>hy+26+band*(1-Math.min(1,Math.max(0,Math.log(Math.max(d,dmin)/dmin)/Math.log(dmax/dmin))));
   const dpr=devicePixelRatio||1;if(rc.width!==Math.round(W*dpr)||rc.height!==Math.round(H*dpr)){rc.width=Math.round(W*dpr);rc.height=Math.round(H*dpr)}
   rcx.setTransform(dpr,0,0,dpr,0,0);rcx.clearRect(0,0,W,H);
-  if(st.on.hist||st.on.food||st.on.then){
+  if(st.on.hist||st.on.food){
     rcx.font='600 11px system-ui';rcx.textAlign='left';rcx.textBaseline='bottom';
     for(const r of[50,100,200,500,1000,2000,5000,10000]){if(r<dmin*1.5||r>dmax)continue;const y=gy(r);if(y>maxY||y<hy+10)continue;
       rcx.strokeStyle='rgba(255,255,255,.22)';rcx.lineWidth=1;rcx.setLineDash([3,7]);rcx.beginPath();rcx.moveTo(0,y);rcx.lineTo(W,y);rcx.stroke();
@@ -1373,7 +1335,7 @@ function frame(){
           it.sy=it.vis&&it.sy!=null?it.sy+(y-it.sy)*glide:y;
           it.el.style.transform=`translate3d(${x.toFixed(1)}px,${it.sy.toFixed(1)}px,0)`;
           if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-it.sy-it.hh/2)+'px'}
-          tgt=(isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr,then:st.tr}[it.k]*1000)*.45))*(isT?1:ef)}}}
+          tgt=(isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr}[it.k]*1000)*.45))*(isT?1:ef)}}}
     // fade rather than blink
     it.op=(it.op||0)+(tgt-(it.op||0))*fadeK;if(Math.abs(it.op-tgt)<.01)it.op=tgt;
     if(it.op>.01){if(it.el.style.display!=='block')it.el.style.display='block';it.el.style.opacity=it.op.toFixed(3)}
@@ -1403,8 +1365,8 @@ setInterval(()=>{
   else if(st.src==='gyro')p.push('no compass: set north with compass correction');
   else if(!st.sensor)p.push(st.motion?'no direction sensor: drag to look around':'no motion data: drag to look around');
   p.push(`${shown.filter(i=>i.vis).length} in view`);
-  const L={hist:'history',sky:'skyline',food:'food',then:'old photos'};
-  for(const k of['hist','sky','food','then']){if(!st.on[k])continue;if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
+  const L={hist:'history',sky:'skyline',food:'food'};
+  for(const k of['hist','sky','food']){if(!st.on[k])continue;if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
   const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
 },400);
 
@@ -1433,7 +1395,7 @@ function setExplore(on){
   st.explore=on;vel=0;const b=$('#tExp');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Camera':'Explore';
   const v=$('#cam');
   if(on){v.style.display='none';fb.style.display='block';v.pause&&v.pause()}
-  else{if(camOk){v.style.display='';fb.style.display='none';v.play&&v.play().catch(()=>{})}}
+  else{if(camOk){v.style.display='';fb.style.display='none';v.play&&v.play().catch(()=>{});setTimeout(checkCamera,300)}}
   note(on?'Explore mode: drag to look all around. Tap Camera to go back.':'Back to the camera view.');
 }
 $('#tExp').onclick=()=>setExplore(!st.explore);
@@ -1442,46 +1404,8 @@ addEventListener('keydown',e=>{if(st.sensor)return;if(e.key==='ArrowLeft')st.hea
 /* ---------- sheets ---------- */
 function openSheet(id){for(const s of document.querySelectorAll('.sheet'))s.classList.toggle('open',s.id===id)}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>openSheet('')));
-let thenItem=null,nowMode='photo';const nowCache=new Map();
-// the nearest recent (2000 or later) Commons photo of the same spot, to compare with the old one
-async function findNow(it){
-  if(nowCache.has(it.id))return nowCache.get(it.id);
-  const C='https://commons.wikimedia.org/w/api.php?format=json&origin=*';let res=null;
-  try{
-    const r=await fetch(`${C}&action=query&list=geosearch&gscoord=${it.lat}%7C${it.lon}&gsradius=250&gsnamespace=6&gslimit=60`,{signal:timeout(12000)});
-    const geo=((await r.json()).query?.geosearch||[]).filter(g=>/\.(jpe?g|png)$/i.test(g.title)&&'c'+g.pageid!==it.id&&!oldYear(g.title)).sort((a,b)=>a.dist-b.dist).slice(0,50);
-    if(geo.length){
-      const body=new URLSearchParams({action:'query',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'1200',iiextmetadatafilter:'DateTimeOriginal|Artist|LicenseShortName',titles:geo.map(g=>g.title).join('|')});
-      const j=await(await fetch(C,{method:'POST',body,signal:timeout(15000)})).json(),byT=new Map(geo.map(g=>[g.title,g]));
-      const c=[];for(const pg of Object.values(j.query?.pages||{})){const ii=pg.imageinfo?.[0],g=byT.get(pg.title);if(!ii||!g)continue;
-        const ym=String(plain(ii.extmetadata?.DateTimeOriginal?.value)).match(/\b(19\d\d|20\d\d)\b/),y=ym?+ym[1]:0;if(y&&y<2000)continue;
-        c.push({img:ii.thumburl||ii.url,page:ii.descriptionurl,artist:plain(ii.extmetadata?.Artist?.value).slice(0,100),lic:plain(ii.extmetadata?.LicenseShortName?.value),year:y,dist:g.dist,score:g.dist+(y?0:60)})}
-      c.sort((a,b)=>a.score-b.score);res=c[0]||null}
-  }catch(e){}
-  nowCache.set(it.id,res);return res;
-}
-function setNowMode(m){nowMode=m;$('#thenV').classList.toggle('cam',m==='camera');for(const b of document.querySelectorAll('#nowSrc .chip'))b.setAttribute('aria-pressed',b.dataset.v===m);
-  $('#thenHint').textContent=m==='camera'?'Stand where the photographer stood and hold your phone the same way, then slide to fade between then and now.':'A recent photo taken close to the same spot. Walk there and switch to Live camera to line it up yourself.'}
-for(const b of document.querySelectorAll('#nowSrc .chip'))b.onclick=()=>{if(b.dataset.v==='camera'&&!camOk){note('The camera isn’t available.');return}setNowMode(b.dataset.v)};
-function credit(el,label,who,lic,page){el.textContent=`${label}: ${who||'unknown'}${lic?' · '+lic:''} · `;const a=document.createElement('a');a.href=/^https:\/\//.test(page||'')?page:'https://commons.wikimedia.org';a.target='_blank';a.rel='noopener';a.textContent='Wikimedia Commons';el.appendChild(a)}
-async function openThen(it){
-  thenItem=it;const v=$('#thenV'),im=$('#thenImg'),nw=$('#nowImg');im.src=it.img;im.alt=it.name;im.style.opacity=$('#thenO').value/100;
-  $('#thenT').textContent=it.name;$('#thenY').textContent=it.year;$('#nowY').textContent='';
-  $('#thenM').textContent=`${it.year} · ${fmtD(it.d)} away · ${Math.round(it.b)}° ${cardOf(it.b)}`+(it.desc&&it.desc!==it.name?` · ${it.desc}`:'');
-  credit($('#thenC'),'Then',it.artist,it.lic,it.page);$('#nowC').textContent='';
-  nw.removeAttribute('src');$('#nowMsg').textContent='Looking for a recent photo of this spot…';
-  setNowMode(camOk&&it.d<150&&!st.explore?'camera':'photo');
-  openSheet('');v.classList.add('open');
-  const now=await findNow(it);if(thenItem!==it)return;
-  if(now){nw.src=now.img;nw.alt='The same spot recently';$('#nowMsg').textContent='';$('#nowY').textContent=now.year||'';credit($('#nowC'),'Now',now.artist,now.lic,now.page)}
-  else{$('#nowMsg').textContent='No recent photo of this spot was found. Walk there and switch to Live camera to compare.';if(camOk&&nowMode==='photo'&&it.d<400)setNowMode('camera')}
-}
-$('#thenO').oninput=e=>{$('#thenImg').style.opacity=e.target.value/100};
-$('#thenX').onclick=()=>$('#thenV').classList.remove('open');
-$('#thenGo').onclick=()=>{$('#thenV').classList.remove('open');if(thenItem)startNav(thenItem,'foot')};
 async function openInfo(it){
   if(it.k==='tour')return;
-  if(it.k==='then'){openThen(it);return}
   const body=$('#infoBody'),where=`${fmtD(it.d)} away · ${Math.round(it.b)}° ${cardOf(it.b)}`;
   let title=it.name,lang=it.lang,link='';
   if(it.k==='hist')link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`;
@@ -1511,10 +1435,9 @@ async function openInfo(it){
 }
 
 /* ---------- controls ---------- */
-function syncTog(){for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['then','#tThen'],['sun','#tSun'],['wx','#tWx'],['night','#tNight']])$(id).setAttribute('aria-pressed',st.on[k]);
+function syncTog(){for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight']])$(id).setAttribute('aria-pressed',st.on[k]);
   for(const c of document.querySelectorAll('.chip[data-f]'))c.setAttribute('aria-pressed',c.dataset.f===st.ff);$('#openNow').setAttribute('aria-pressed',st.openNow)}
 $('#tFood').onclick=()=>{st.on.food=!st.on.food;syncTog();showDist();save()};
-$('#tThen').onclick=()=>{st.on.then=!st.on.then;syncTog();showDist();save()};
 $('#tSun').onclick=()=>{st.on.sun=!st.on.sun;document.body.classList.toggle('sunon',st.on.sun);syncTog();save();const b=$('#sunInfo');if(st.on.sun&&st.lat!=null){b.hidden=false;b.querySelector('span').textContent=sunSummary().line}else b.hidden=true};
 for(const c of document.querySelectorAll('.chip[data-f]'))c.onclick=()=>{st.ff=c.dataset.f;syncTog();save();soon()};
 $('#openNow').onclick=()=>{st.openNow=!st.openNow;syncTog();save();soon()};
@@ -1528,12 +1451,12 @@ fov.value=st.cfov;off.value=st.off;$('#lang').value=st.lang;showSet();syncTog();
 fov.oninput=()=>{st.cfov=+fov.value;showSet();save()};
 off.oninput=()=>{st.off=+off.value;showSet();save()};
 // distance sliders on a log scale: history 0.2–10 km, skyline 1–20 km
-const HR=[.2,10],SR=[1,20],FR=[.1,3],TR=[.1,3];
+const HR=[.2,10],SR=[1,20],FR=[.1,3];
 const toKm=(v,[a,b])=>a*(b/a)**(v/100),toV=(km,[a,b])=>Math.round(100*Math.log(km/a)/Math.log(b/a));
 const fmtKm=km=>km<1?Math.round(km*1000/(km<.3?10:50))*(km<.3?10:50)+' m':(km<10?km.toFixed(1):Math.round(km))+' km';
-const hrS=$('#hrS'),srS=$('#srS'),frS=$('#frS'),trS=$('#trS');
+const hrS=$('#hrS'),srS=$('#srS'),frS=$('#frS');
 function distSummary(){const sm=$('#dSum');sm.textContent='';
-  for(const[k,label,v]of[['hist','History',st.hr],['food','Food',st.fr],['then','Then',st.tr],['sky','Skyline',st.sr]]){if(!st.on[k])continue;
+  for(const[k,label,v]of[['hist','History',st.hr],['food','Food',st.fr],['sky','Skyline',st.sr]]){if(!st.on[k])continue;
     const e=document.createElement('span');e.className=k;e.innerHTML='<i></i>';e.append(`${label} ${fmtKm(v)}`);sm.appendChild(e)}}
 function setDistMin(m){st.distMin=m;const d=$('#dist'),h=$('#dHandle');d.classList.toggle('min',m);h.setAttribute('aria-expanded',!m);
   h.setAttribute('aria-label',m?'Show distance sliders':'Hide distance sliders');save();requestAnimationFrame(()=>{showDist();if(st.items.length)geom()})}
@@ -1544,13 +1467,13 @@ function setDistMin(m){st.distMin=m;const d=$('#dist'),h=$('#dHandle');d.classLi
   h.addEventListener('touchend',()=>{y0=null});
   h.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;y0=e.clientY;swiped=false});
   addEventListener('pointerup',e=>{if(e.pointerType==='touch'||y0==null)return;const dy=e.clientY-y0;y0=null;if(Math.abs(dy)>18){swiped=true;setDistMin(dy>0)}});}
-function showDist(){distSummary();$('#dist').classList.toggle('none',!(st.on.hist||st.on.food||st.on.then||st.on.sky));
-$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);$('#trO').textContent=fmtKm(st.tr);$('#dThen').classList.toggle('off',!st.on.then);
+function showDist(){distSummary();$('#dist').classList.toggle('none',!(st.on.hist||st.on.food||st.on.sky));
+$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);
   $('#dFood').classList.toggle('off',!st.on.food);$('#chips').classList.toggle('off',!st.on.food);
   $('#dHist').classList.toggle('off',!st.on.hist);$('#dSky').classList.toggle('off',!st.on.sky);
   let r=$('#dist').getBoundingClientRect();if(!r.height){if(document.body.classList.contains('flat'))return;r=$('#bar').getBoundingClientRect();if(!r.height)return}maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
-hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);frS.value=toV(st.fr,FR);trS.value=toV(st.tr,TR);
-trS.oninput=()=>{st.tr=+toKm(+trS.value,TR).toFixed(2);showDist();soon()};trS.onchange=save;
+hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);frS.value=toV(st.fr,FR);
+
 frS.oninput=()=>{st.fr=+toKm(+frS.value,FR).toFixed(2);showDist();soon()};
 frS.onchange=()=>{save();if((st.fr<=1?1:3)>ffr&&st.lat!=null)loadLayer('food')};
 let geomT;const soon=()=>{clearTimeout(geomT);geomT=setTimeout(()=>{if(st.items.length)geom()},60)};

@@ -166,16 +166,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #intro .kick svg{width:16px;height:16px}
 #go{width:100%;min-height:56px;border-radius:28px;border:0;background:#fff;color:#0b0f14;font-weight:700;font-size:17.5px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #intro h1{font-size:30px;line-height:1.05;letter-spacing:-.01em;margin-bottom:12px;text-shadow:0 2px 16px rgba(0,0,0,.45)}
-.wxc{background:rgba(10,14,20,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:16px 16px 12px;margin-bottom:14px}
-.wxc .now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
-.wxc .big{font-size:54px;line-height:1}.wxc .t{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.wxc .c{font-size:15px;font-weight:600;margin-top:4px}.wxc .f{font-size:13px;opacity:.78;margin-top:2px}
-.wxc .wear{display:flex;align-items:center;gap:12px;margin:14px 0 2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07)}
-.wxc .wear .e{font-size:28px;letter-spacing:2px;white-space:nowrap}.wxc .wear p{font-size:14px;line-height:1.35;margin:0}
-.wxc .hrs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center}
-.wxc .hrs div{font-size:12px;opacity:.85}.wxc .hrs b{display:block;font-size:22px;margin:2px 0}.wxc .hrs span{display:block;font-weight:700;font-size:14px;opacity:1}.wxc .hrs em{display:block;font-style:normal;font-size:11px;color:#8fd0ff;min-height:14px}
-.wxc .lines{margin-top:10px;font-size:13.5px;line-height:1.5}.wxc .lines div{display:flex;gap:8px}
-.wxc .load{font-size:14px;opacity:.75;padding:8px 0}
+.wxc{background:rgba(10,14,20,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:12px}
+.wxc .now{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center}
+.wxc .ico{width:46px;height:46px;display:grid;place-items:center;font-size:36px;line-height:1}
+.wxc .tl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.wxc .t{font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.wxc .c{font-size:14.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wxc .f{font-size:12.5px;opacity:.78;margin-top:3px}
+.wxc .wear{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;line-height:1.3}
+.wxc .wear .e{display:flex;gap:3px;flex:none}
+.wxc .wear .e span{width:24px;height:24px;display:grid;place-items:center;font-size:19px;line-height:1}
+.wxc .hrs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);text-align:center}
+.wxc .hrs .h{display:grid;grid-template-rows:14px 28px 17px 13px;justify-items:center;align-items:center;min-width:0}
+.wxc .hrs .tm{font-size:11.5px;opacity:.8}.wxc .hrs .em{font-size:20px;line-height:1}.wxc .hrs .tp{font-size:13.5px;font-weight:700}
+.wxc .hrs .rp{font-size:10.5px;font-weight:600;color:#8fd0ff}
+.wxc .rain{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;opacity:.9}.wxc .rain span:first-child{width:20px;text-align:center;flex:none}
+.wxc .load{font-size:14px;opacity:.75;padding:6px 0}
 #intro small{display:block;margin-top:12px;opacity:.65;font-size:13px}
 #intro .pc{font-size:11px;opacity:.5;margin-top:6px}#intro .pc a{color:inherit}
 @media (prefers-reduced-motion:reduce){#introPh{animation:none}.itag{transition:none}}
@@ -196,7 +202,7 @@ body.light .dh::before{background:rgba(14,22,32,.4)}
 body.light .pill span,body.light .tog small{opacity:.72}
 body.light .pill .op{color:#0a8a3a}body.light .pill .cl{color:#c0392b}
 body.light .sheet .open{color:#0a8a3a}body.light .sheet .closed{color:#c0392b}
-body.light .wxc .wear{background:rgba(14,22,32,.06)}body.light .wxc .hrs em{color:#0a6bc4}
+body.light .wxc .hrs .rp{color:#0a6bc4}
 #intro,#thenV{color:#fff}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
 </style>
@@ -266,7 +272,7 @@ body.light .wxc .wear{background:rgba(14,22,32,.06)}body.light .wxc .hrs em{colo
   <div class="row"><label for="theme">Appearance</label><select id="theme"><option value="auto">Automatic (day/night)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 21 · weather, night sky, light and dark</p>
+  <p class="hint">Version 22 · compact weather</p>
 </div>
 
 <div id="intro">
@@ -687,6 +693,8 @@ $('#tWx').onclick=()=>{st.on.wx=!st.on.wx;syncTog();save();if(st.on.wx)wxRefresh
 $('#wxInfo').onclick=async()=>{try{const w=await getWeather(st.lat,st.lon);renderWeather($('#wxSheetCard'),w);
   const rn=rainNextHour(w),so=sunsetOutlook(w),mx=Math.max(1,...rn.bars);
   $('#wxMore').innerHTML=`<p class="big" style="margin-top:14px">Next hour</p><div style="display:flex;gap:8px;align-items:flex-end;height:60px;margin:6px 0">${rn.bars.map((v,i)=>`<div style="flex:1;text-align:center;font-size:11.5px"><div style="height:${Math.round(40*v/mx)+2}px;background:var(--wx);border-radius:4px;opacity:${v>=.1?1:.3}"></div>${esc(rn.times[i])}</div>`).join('')}</div><p>${esc(rn.text)}${rn.bars.some(v=>v>=.1)?` (up to ${Math.max(...rn.bars).toFixed(1)} mm in 15 min)`:''}.</p>
+    <p class="big">Wind</p><p>${Math.round(w.current.wind_speed_10m)} m/s from the ${windFrom(w.current.wind_direction_10m)}${w.current.wind_gusts_10m>w.current.wind_speed_10m+4?`, gusts up to ${Math.round(w.current.wind_gusts_10m)} m/s`:''}.</p>
+    <p class="big">Tomorrow</p><p>${wxIcon(w.daily.weather_code[1])} ${esc(wxText(w.daily.weather_code[1]))}, ${Math.round(w.daily.temperature_2m_min[1])}° to ${Math.round(w.daily.temperature_2m_max[1])}°${w.daily.precipitation_probability_max[1]>=30?`, ${w.daily.precipitation_probability_max[1]}% chance of rain`:''}.</p>
     ${so?`<p class="big">Tonight’s sunset · ${esc(so.time)}</p><p>${so.v==='Promising'?'Looks promising':so.v==='Clear'?'A clear sky':so.v==='Fair'?'Might be worth a look':'Unlikely to be colourful'}: ${esc(so.why)}. Cloud at sunset: low ${so.lo}%, middle ${so.mid}%, high ${so.hi}%.</p>`:''}
     <p class="hint">Forecast from Open-Meteo. With the Weather layer on, wind streaks drift across the sky in the real wind direction, and tonight’s sunset outlook is marked on the horizon.</p>`;openSheet('wxS')}catch(e){note('Weather isn’t available right now.')}};
 function drawWx(px,py,hf,W,H,dt){
@@ -1600,35 +1608,31 @@ function sunsetOutlook(w){
 }
 function wearAdvice(feels,rainP,wind,code){
   const e=[],t=[];
-  if(feels<0){e.push('🧥','🧣','🧤','🧢');t.push('winter coat, hat, scarf and gloves')}
-  else if(feels<7){e.push('🧥','🧣');t.push('a warm coat and scarf')}
+  if(feels<0){e.push('🧥','🧣','🧤','🧢');t.push('a winter coat','hat','scarf','gloves')}
+  else if(feels<7){e.push('🧥','🧣');t.push('a warm coat','a scarf')}
   else if(feels<13){e.push('🧥');t.push('a jacket')}
   else if(feels<18){e.push('🧶');t.push('a jumper or light jacket')}
-  else if(feels<24){e.push('👕');t.push('T-shirt weather')}
-  else{e.push('👕','🩳');t.push('shorts and a T-shirt')}
+  else if(feels<24){e.push('👕');t.push('a T-shirt')}
+  else{e.push('👕','🩳');t.push('shorts','a T-shirt')}
   const snow=[71,73,75,77,85,86].includes(code);
-  if(snow){e.push('🥾');t.push('boots for the snow')}
-  if(rainP>=40&&!snow){if(wind>=9){e.push('🧥');t.push('a rain jacket — too windy for an umbrella')}else{e.push('☂️');t.push('an umbrella')}}
-  if(wind>=9&&rainP<40){e.push('💨');t.push('it’s windy')}
+  if(snow){e.push('🥾');t.push('boots')}
+  if(rainP>=40&&!snow){if(wind>=9){e.push('🧥');t.push('a rain jacket (too windy for an umbrella)')}else{e.push('☂️');t.push('an umbrella')}}
   if(code<=1&&feels>=15){e.push('🕶️');t.push('sunglasses')}
-  const s=t.join(', ').replace(/, ([^,]*)$/,' and $1');
-  return{e:[...new Set(e)].join(''),s:s[0].toUpperCase()+s.slice(1)+'.'};
+  let s=t.length>1?t.slice(0,-1).join(', ')+' and '+t[t.length-1]:t[0];
+  s=s[0].toUpperCase()+s.slice(1)+'.';if(wind>=9&&rainP<40)s+=' It’s windy.';if(wind>=9&&rainP<40)e.push('💨');
+  const list=[...new Set(e)];return{e:list.join(''),list,s};
 }
 const windFrom=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
 function renderWeather(el,w){
-  const c=w.current,day=!!c.is_day,i=hIdx(w),rp=Math.max(...w.hourly.precipitation_probability.slice(i,i+6).map(v=>v||0));
-  const wear=wearAdvice(c.apparent_temperature,rp,c.wind_speed_10m,c.weather_code),rn=rainNextHour(w),so=sunsetOutlook(w);
-  const hrs=[];for(let k=1;k<=5;k++){const j=i+k*3;if(j>=w.hourly.time.length)break;
-    hrs.push(`<div>${esc(w.hourly.time[j].slice(11,16))}<b>${wxIcon(w.hourly.weather_code[j],!!w.hourly.is_day[j])}</b><span>${Math.round(w.hourly.temperature_2m[j])}°</span><em>${w.hourly.precipitation_probability[j]>=20?w.hourly.precipitation_probability[j]+'%':''}</em></div>`)}
-  const d=w.daily;
-  el.innerHTML=`<div class="now"><div class="big">${wxIcon(c.weather_code,day)}</div><div><div class="t">${Math.round(c.temperature_2m)}°</div>
-    <div class="c">${esc(wxText(c.weather_code))}</div><div class="f">Feels like ${Math.round(c.apparent_temperature)}° · today ${Math.round(d.temperature_2m_min[0])}°–${Math.round(d.temperature_2m_max[0])}°</div></div></div>
-    <div class="wear"><span class="e">${wear.e}</span><p>${esc(wear.s)}</p></div>
+  const c=w.current,day=!!c.is_day,i=hIdx(w),H=w.hourly,rp=Math.max(...H.precipitation_probability.slice(i,i+4).map(v=>v||0));
+  const wear=wearAdvice(c.apparent_temperature,rp,c.wind_speed_10m,c.weather_code),rn=rainNextHour(w);
+  const hrs=[];for(let k=0;k<5;k++){const j=i+k;if(j>=H.time.length)break;const p=H.precipitation_probability[j]||0;
+    hrs.push(`<div class="h"><span class="tm">${k?esc(H.time[j].slice(11,13)):'Now'}</span><span class="em">${k?wxIcon(H.weather_code[j],!!H.is_day[j]):wxIcon(c.weather_code,day)}</span><span class="tp">${Math.round(k?H.temperature_2m[j]:c.temperature_2m)}°</span><span class="rp">${p>=20?p+'%':''}</span></div>`)}
+  el.innerHTML=`<div class="now"><div class="ico">${wxIcon(c.weather_code,day)}</div><div style="min-width:0"><div class="tl"><span class="t">${Math.round(c.temperature_2m)}°</span><span class="c">${esc(wxText(c.weather_code))}</span></div>
+    <div class="f">Feels like ${Math.round(c.apparent_temperature)}° · wind ${Math.round(c.wind_speed_10m)} m/s</div></div></div>
+    <div class="wear"><span class="e">${[...wear.e].filter(ch=>ch.trim()&&ch!=='️').length?wear.list.map(x=>`<span>${x}</span>`).join(''):''}</span><span>${esc(wear.s)}</span></div>
     <div class="hrs">${hrs.join('')}</div>
-    <div class="lines"><div><span>💨</span><span>Wind ${Math.round(c.wind_speed_10m)} m/s from the ${windFrom(c.wind_direction_10m)}${c.wind_gusts_10m>c.wind_speed_10m+4?`, gusts ${Math.round(c.wind_gusts_10m)}`:''}</span></div>
-    ${rn.text?`<div><span>🌂</span><span>${esc(rn.text)}</span></div>`:''}
-    ${so?`<div><span>🌅</span><span>Sunset ${esc(so.time)} · ${so.v==='Promising'?'looks promising':so.v==='Clear'?'clear sky':so.v==='Fair'?'might be worth a look':'unlikely to be colourful'}</span></div>`:''}
-    <div><span>📅</span><span>Tomorrow ${wxIcon(d.weather_code[1])} ${Math.round(d.temperature_2m_min[1])}°–${Math.round(d.temperature_2m_max[1])}°${d.precipitation_probability_max[1]>=30?`, ${d.precipitation_probability_max[1]}% chance of rain`:''}</span></div></div>`;
+    ${rn.text?`<div class="rain"><span>${[71,73,75,77,85,86].includes(c.weather_code)?'🌨️':'🌂'}</span><span>${esc([71,73,75,77,85,86].includes(c.weather_code)?rn.text.replace('Raining','Snowing').replace('Rain','Snow'):rn.text)}</span></div>`:''}`;
 }
 async function introWeather(){
   let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}

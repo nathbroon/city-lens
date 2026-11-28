@@ -147,7 +147,7 @@ function drawFlat(){
     if(it.k==='sky')return 5+(it.known?1:0)+Math.min(3,(it.h||0)/40)-d;
     if(it.k==='hist')return(NOTABLE.has(ic)?4:ic==='book'?1.5:ic==='street'?1:2.5)-d;
     if(it.k==='food')return 2+(it.os&&it.os.open?.5:0)-d;
-    if(it.k==='spot')return 3+(it.sc||0)*.3-d;if(it.k==='bus')return 1.6-d;return 1-d};
+    if(it.k==='spot')return 3+(it.sc||0)*.3-d;return 1-d};
   const MINSEP=48,MAX=Math.max(8,Math.round(W*H/26000)),kept=[];
   const cand=shown.filter(it=>st.on[it.k]||(nav&&it===nav.target)).map(it=>{const[x,y]=XY(it.lat,it.lon);return{it,x,y,s:imp(it),n:0}})
     .filter(o=>o.x>-20&&o.x<W+20&&o.y>top-10&&o.y<bottom+10).sort((a,b)=>b.s-a.s);

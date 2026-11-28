@@ -1,7 +1,7 @@
 /* City Lens styles */
 /* VOICE: a calm heads-up display; IDEA: a surveyor's sighting scope; PICTURE: the live camera;
    COLOUR: glass panels, red-orange for history, sky blue for skyline; TYPE: system UI; LAYOUT: compass top, toggles bottom */
-:root{--hist:#ff6a3d;--sky:#3cc8ff;--food:#ffc93c;--sun:#ffd25e;--tour:#9be27a;--wx:#8fd0ff;--night:#b9a6ff;--pin:#c7d2fe;--spot:#ff9ec7;--bus:#7ee0c3;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
+:root{--hist:#ff6a3d;--sky:#3cc8ff;--food:#ffc93c;--sun:#ffd25e;--tour:#9be27a;--wx:#8fd0ff;--night:#b9a6ff;--pin:#c7d2fe;--spot:#ff9ec7;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:manipulation;height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
@@ -98,7 +98,7 @@ body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
 .tx{min-width:0;overflow:hidden}
 .pill b{display:block;font-weight:600;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .pill span{display:block;font-size:12px;line-height:1.25;opacity:.78}
-.sky{--c:var(--sky)}.hist{--c:var(--hist)}.food{--c:var(--food)}.sun{--c:var(--sun)}.tour{--c:var(--tour)}.wx{--c:var(--wx)}.night{--c:var(--night)}.pin{--c:var(--pin)}.spot{--c:var(--spot)}.bus{--c:var(--bus)}
+.sky{--c:var(--sky)}.hist{--c:var(--hist)}.food{--c:var(--food)}.sun{--c:var(--sun)}.tour{--c:var(--tour)}.wx{--c:var(--wx)}.night{--c:var(--night)}.pin{--c:var(--pin)}.spot{--c:var(--spot)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips.off{display:none}
 .chip{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;font-size:13.5px;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--food);border-color:var(--food);color:#14110a}
@@ -116,7 +116,7 @@ body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
 #dock button{min-height:46px;border-radius:23px;border:0;background:transparent;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
 #dock button svg{flex:none}#dock #tSet{width:46px;padding:0;justify-content:center;border:0;background:transparent;min-height:46px}
 #dock #tLayers{background:rgba(255,255,255,.14)}body.light #dock #tLayers{background:rgba(14,22,32,.08)}
-#dock .tour svg{color:var(--tour)}#dock .ib{width:46px;padding:0;justify-content:center}
+#dock .ib{width:46px;padding:0;justify-content:center}
 #dock #tAim[aria-pressed=true]{background:#fff;color:#0b1118}
 #reticle{position:fixed;left:50%;top:50%;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;pointer-events:none;display:none;z-index:2;
   background:conic-gradient(#fff calc(var(--p,0)*1turn),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 33px,#000 34px,#000 38px,transparent 39px);mask:radial-gradient(circle,transparent 33px,#000 34px,#000 38px,transparent 39px)}

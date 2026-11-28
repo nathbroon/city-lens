@@ -30,7 +30,7 @@ WIKI_DA = {"query": {"pages": {
     "2": {"pageid": 2, "title": "Mejlgade", "coordinates": [{"lat": LAT + .002, "lon": LON + .0035}]},
     "3": {"pageid": 3, "title": "Vor Frue Kloster", "coordinates": [{"lat": LAT + .0031, "lon": LON + .0041}]}}}}
 SKY = {"elements": [
-    {"type": "node", "id": 1, "lat": LAT + .0016, "lon": LON + .0031, "tags": {"name": "Aarhus Domkirke", "building": "cathedral", "height": "93"}},
+    {"type": "node", "id": 1, "lat": LAT + .0016, "lon": LON + .0031, "tags": {"name": "Aarhus Domkirke", "building": "cathedral", "height": "93", "wikipedia": "da:Aarhus Domkirke"}},
     {"type": "node", "id": 2, "lat": LAT + .010, "lon": LON + .020, "tags": {"name": "Rådhustårnet", "man_made": "tower", "height": "60"}}]}
 FOOD = {"elements": [{"type": "node", "id": 50 + i, "lat": LAT + ((i * 13) % 9 - 4) * .0006, "lon": LON + ((i * 7) % 9 - 4) * .001,
                       "tags": {"name": n, "amenity": a, "opening_hours": "24/7", **({"cuisine": c} if c else {})}}
@@ -46,8 +46,9 @@ ROUTE = {"code": "Ok", "routes": [{"distance": 420, "duration": 330, "geometry":
                              {"name": "Søndergade", "maneuver": {"type": "turn", "modifier": "right", "location": [LON, LAT + .0006]}},
                              {"name": "", "maneuver": {"type": "arrive", "location": [LON + .003, LAT + .0015]}}]}]}]}
 NOMINATIM = [{"osm_type": "node", "osm_id": 1, "name": "Pizza Express", "display_name": "Pizza Express, Clemens Bro, Aarhus", "type": "restaurant", "lat": str(LAT + .002), "lon": str(LON + .001)}]
-RP_STOPS = {"stopLocationOrCoordLocation": [{"StopLocation": {"name": "Aarhus H", "extId": "751000"}}]}
-RP_BOARD = {"Departure": [{"name": "Bus 3A", "direction": "Lisbjerg", "time": "14:05:00", "rtTime": "14:07:00", "ProductAtStop": {"displayNumber": "3A"}},
+# (transport removed)
+_RP_STOPS = {"stopLocationOrCoordLocation": [{"StopLocation": {"name": "Aarhus H", "extId": "751000"}}]}
+_RP_BOARD = {"Departure": [{"name": "Bus 3A", "direction": "Lisbjerg", "time": "14:05:00", "rtTime": "14:07:00", "ProductAtStop": {"displayNumber": "3A"}},
                           {"name": "Letbane L2", "direction": "Grenaa", "time": "14:11:00", "ProductAtStop": {"displayNumber": "L2"}}]}
 COMMONS = {"query": {"geosearch": [{"pageid": 3000 + i, "title": f"File:Harbour {i}.jpg", "lat": LAT - .004 + (i % 5) * .0001, "lon": LON - .01, "dist": 10 * i} for i in range(15)]}}
 WEATHER = json.load(open(os.path.join(FIX, 'weather.json')))
@@ -63,12 +64,11 @@ def respond(url, post):
     if 'open-meteo' in url: return j(WEATHER)
     if 'routing.openstreetmap.de' in url: return j(ROUTE)
     if 'nominatim' in url: return j(NOMINATIM)
-    if 'rejseplanen.dk/api/location.nearbystops' in url: return j(RP_STOPS)
-    if 'rejseplanen.dk/api/departureBoard' in url: return j(RP_BOARD)
     if 'wheretheiss' in url: return j({"latitude": 57.5, "longitude": 12.0, "altitude": 418, "visibility": "daylight"})
     if 'wikidata.org' in url: return j({"results": {"bindings": []}})
     if 'commons.wikimedia.org' in url: return j(COMMONS)
     if 'da.wikipedia.org' in url and 'generator=geosearch' in url: return j(WIKI_DA)
+    if 'prop=langlinks' in url and 'titles=' in url: return j({"query": {"pages": {"1": {"title": "Aarhus Domkirke", "langlinks": [{"lang": "en", "*": "Aarhus Cathedral"}]}}}})
     if 'wikipedia.org' in url:
         if '/page/summary/' in url: return j({"extract": "A large cathedral from the 1300s. It is the longest church in Denmark."})
         if 'pageimages' in url: return j({"query": {"pages": {}}})
@@ -143,13 +143,13 @@ async def main():
         check('Aarhus Domkirke' not in [n for n in names if n == 'Aarhus Domkirke' and names.count(n) > 1], 'no duplicate cathedral')
         await p.click('#tLayers'); await p.wait_for_timeout(400)
         check(await p.evaluate("document.querySelector('#layersS').classList.contains('open')"), 'layers panel opens')
-        for t in ['#tFood', '#tSpot', '#tBus', '#tSun', '#tWx']: await p.click(t)
+        for t in ['#tFood', '#tSpot', '#tSun', '#tWx']: await p.click(t)
         await p.wait_for_timeout(1500)
         check((await p.inner_text('#nFood')).startswith('6'), 'food places listed')
         check('spot' in await p.inner_text('#nSpot'), 'photo spots listed')
-        check('2 stops' in await p.inner_text('#nBus'), 'transport stops listed')
+        check(await p.locator('#tBus').count() == 0, 'transport removed')
         await p.mouse.click(195, 120); await p.wait_for_timeout(300)
-        check(await p.evaluate("document.querySelectorAll('#ldots i').length") >= 6, 'dock shows active layers')
+        check(await p.evaluate("document.querySelectorAll('#ldots i').length") >= 5, 'dock shows active layers')
 
         print("What's that?")
         await click(p, '#tAim'); await p.evaluate(compass, 63); await p.wait_for_timeout(2600)
@@ -169,11 +169,12 @@ async def main():
         clip = await p.evaluate("navigator.clipboard.readText()")
         check('?go=' in clip, 'share link copied')
 
-        print('Transport departures')
-        await p.evaluate("st.rpKey='test-key'")
-        await p.evaluate("openInfo(st.items.find(i=>i.k==='bus'&&i.name==='Aarhus H'))"); await p.wait_for_timeout(800)
-        check('Lisbjerg' in await p.inner_text('#infoBody'), 'live departures shown with a key')
-
+        print('English previews')
+        await p.evaluate("st.lang='en'")
+        await p.evaluate("openInfo(st.items.find(i=>i.k==='sky'&&i.name==='Aarhus Domkirke'))"); await p.wait_for_timeout(900)
+        links = await p.eval_on_selector_all('#infoBody a', 'e=>e.map(a=>a.href)')
+        check(any('en.wikipedia.org/wiki/Aarhus_Cathedral' in l for l in links), 'Danish-linked landmark opens the English article')
+        await p.evaluate("openInfo(st.items.find(i=>i.k==='food'&&i.name==='La Cabra'))"); await p.wait_for_timeout(300)
         print('Guidance and maps')
         await p.click('#infoBody .go[data-mode=foot]'); await p.wait_for_timeout(1800)
         check('Søndergade' in await p.inner_text('#guide') or 'Arrive' in await p.inner_text('#guide'), 'turn-by-turn card')

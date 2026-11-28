@@ -25,7 +25,7 @@ function openPin(it){const body=$('#infoBody');body.className=it.k;
     <div class="gos"><button class="go" data-mode="foot">${svgIcon('walk')} Walk there</button><button class="go" data-mode="bike">${svgIcon('bike')} Cycle there</button></div><div id="pinMore"></div>`;
   body.querySelector('h2').append(it.name);body.querySelector('.meta').textContent=[it.kind,it.d!=null?`${fmtD(it.d)} away`:'',it.addr].filter(Boolean).join(' · ');
   openSheet('info');for(const b of body.querySelectorAll('.go'))b.onclick=()=>startNav(it,b.dataset.mode);infoActions(it);
-  if(it.k==='bus')busBoard(it);if(it.k==='spot')spotInfo(it);}
+  if(it.k==='spot')spotInfo(it);}
 // visited log: places you actually reach
 function logVisits(){if(st.lat==null)return;let ch=false;
   for(const it of [...st.items,...favs]){if(!(it.k==='sky'||it.k==='food'||(it.k==='hist'&&iconFor(it)!=='street')||it.k==='pin'||it.k==='spot'))continue;

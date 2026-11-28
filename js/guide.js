@@ -220,6 +220,7 @@ async function stopSummary(x){
   if(x.k==='food')return{text:`Time for a break at ${x.name}, a ${x.kind.toLowerCase()}${x.cuisine?' serving '+x.cuisine.toLowerCase():''}.`};
   let lang=x.lang||WL(),title=x.k==='hist'?x.name:'';
   if(x.k==='sky'&&x.wiki&&x.wiki.includes(':')){lang=x.wiki.split(':')[0];title=x.wiki.slice(x.wiki.indexOf(':')+1)}
+  if(title)({lang,title}=await wikiPref(lang,title));
   if(!title)return{text:`${x.name}${x.kind?', a '+x.kind.toLowerCase():''}${x.known?', '+Math.round(x.h)+' metres tall':''}.`};
   try{const j=await(await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`,{signal:timeout(10000)})).json();
     return{text:j.extract||x.name,img:j.thumbnail?.source}}catch(e){return{text:x.name}}

@@ -1,8 +1,8 @@
 // City Lens · Controls, settings, weather card and the front page.
 // Plain scripts loaded in order (see index.html); they share one global scope.
 /* ---------- controls ---------- */
-function layerDots(){const d=$('#ldots');d.textContent='';for(const k of['hist','sky','food','spot','bus','sun','wx','night'])if(st.on[k]){const i=document.createElement('i');i.className=k;d.appendChild(i)}}
-function syncTog(){layerDots();for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight'],['spot','#tSpot'],['bus','#tBus']])$(id).setAttribute('aria-pressed',st.on[k]);
+function layerDots(){const d=$('#ldots');d.textContent='';for(const k of['hist','sky','food','spot','sun','wx','night'])if(st.on[k]){const i=document.createElement('i');i.className=k;d.appendChild(i)}}
+function syncTog(){layerDots();for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight'],['spot','#tSpot']])$(id).setAttribute('aria-pressed',st.on[k]);
   for(const c of document.querySelectorAll('.chip[data-f]'))c.setAttribute('aria-pressed',c.dataset.f===st.ff);$('#openNow').setAttribute('aria-pressed',st.openNow)}
 $('#tFood').onclick=()=>{st.on.food=!st.on.food;syncTog();showDist();save()};
 $('#tSun').onclick=()=>{st.on.sun=!st.on.sun;document.body.classList.toggle('sunon',st.on.sun);syncTog();save();const b=$('#sunInfo');if(st.on.sun&&st.lat!=null){b.hidden=false;b.querySelector('span').textContent=sunSummary().line}else b.hidden=true};
@@ -12,7 +12,7 @@ setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
 $('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
 $('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
 $('#tSet').onclick=()=>openSheet('settings');
-for(const[k,id]of[['spot','#tSpot'],['bus','#tBus']])$(id).onclick=()=>{st.on[k]=!st.on[k];syncTog();showDist();save();if(st.on[k]&&st.lat!=null)loadLayer(k);else geom()};
+for(const[k,id]of[['spot','#tSpot']])$(id).onclick=()=>{st.on[k]=!st.on[k];syncTog();showDist();save();if(st.on[k]&&st.lat!=null)loadLayer(k);else geom()};
 async function saveArea(){
   if(st.lat==null){note('Waiting for your location…');return}
   const btn=$('#offBtn'),stat=$('#offStat'),lat=st.lat,lon=st.lon,R=2500;btn.disabled=true;
@@ -24,10 +24,10 @@ async function saveArea(){
     const tu=await tileUrl();for(const[z,x,y]of tl){step(`Saving map… ${++done} of ${tl.length}`);try{await fetch(tu.replace('{z}',z).replace('{x}',x).replace('{y}',y))}catch(e){}}
     // 2. places for every layer, kept on this phone
     const pk={lat,lon,r:R,t:Date.now(),items:{}};const saveR={food:ffr,sky:sfr};ffr=3;sfr=Math.max(sfr,10);
-    for(const k of['hist','sky','food','bus','spot']){step(`Saving ${({hist:'history',sky:'skyline',food:'food and drink',bus:'stops',spot:'photo spots'})[k]}…`);
+    for(const k of['hist','sky','food','spot']){step(`Saving ${({hist:'history',sky:'skyline',food:'food and drink',spot:'photo spots'})[k]}…`);
       try{pk.items[k]=(await FETCHERS[k](lat,lon,null)).map(clean).filter(i=>k==='sky'||dist(lat,lon,i.lat,i.lon)<R+800)}catch(e){pk.items[k]=st.items.filter(i=>i.k===k).map(clean)}}
     ffr=Math.max(saveR.food,ffr);
-    try{localStorage.setItem('clArea',JSON.stringify(pk))}catch(e){for(const k of['food','spot','bus'])pk.items[k]=pk.items[k].slice(0,400);localStorage.setItem('clArea',JSON.stringify(pk))}
+    try{localStorage.setItem('clArea',JSON.stringify(pk))}catch(e){for(const k of['food','spot'])pk.items[k]=pk.items[k].slice(0,400);localStorage.setItem('clArea',JSON.stringify(pk))}
     // 3. summaries for the nearest history places
     const hs=(pk.items.hist||[]).map(i=>[dist(lat,lon,i.lat,i.lon),i]).sort((a,b)=>a[0]-b[0]).slice(0,80).map(x=>x[1]);done=0;
     for(const h of hs){step(`Saving summaries… ${++done} of ${hs.length}`);try{await fetch(`https://${h.lang||'en'}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.name.replace(/ /g,'_'))}`)}catch(e){}}
@@ -41,7 +41,7 @@ async function saveArea(){
 $('#offBtn').onclick=saveArea;
 {const pk=areaPack();if(pk)$('#offStat').textContent=`Saved ${new Date(pk.t).toLocaleDateString([], {day:'numeric',month:'short'})}: about ${(pk.r/1000).toFixed(1)} km around a spot you chose. Save again to update or move it.`}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-$('#rpKey').value=st.rpKey||'';$('#rpKey').onchange=e=>{st.rpKey=e.target.value.trim();save();note(st.rpKey?'Rejseplanen key saved on this phone.':'Rejseplanen key removed.')};
+
 for(const i of document.querySelectorAll('.tile i[data-ic]'))i.innerHTML=svgIcon(i.dataset.ic);
 {const L=$('#layersS'),B=$('#tLayers');
   B.onclick=()=>{const open=!L.classList.contains('open');openSheet(open?'layersS':'');B.setAttribute('aria-expanded',open);if(open)showDist()};

@@ -8,9 +8,9 @@ const EYE=1.6;
 
 const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
   items:[],last:null,
-  saver:false,theme:'auto',on:{hist:true,sky:true,food:false,sun:false,wx:false,night:false,spot:false,bus:false},distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:'auto'};
-try{const sv=JSON.parse(localStorage.getItem('cityLens')||'{}');if(!sv.langV2){sv.lang='auto';sv.langV2=1}if(sv.on){sv.on=Object.assign({hist:true,sky:true,food:false,sun:false,wx:false,night:false,spot:false,bus:false},sv.on);delete sv.on.then}Object.assign(st,sv,{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
-const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({rpKey:st.rpKey,saver:st.saver,langV2:1,theme:st.theme,distMin:st.distMin,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
+  saver:false,theme:'auto',on:{hist:true,sky:true,food:false,sun:false,wx:false,night:false,spot:false},distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:'auto'};
+try{const sv=JSON.parse(localStorage.getItem('cityLens')||'{}');if(!sv.langV2){sv.lang='auto';sv.langV2=1}if(sv.on){sv.on=Object.assign({hist:true,sky:true,food:false,sun:false,wx:false,night:false,spot:false},sv.on);delete sv.on.then;delete sv.on.bus;delete sv.rpKey}Object.assign(st,sv,{items:[],last:null,hRaw:null,sensor:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('cityLens',JSON.stringify({saver:st.saver,langV2:1,theme:st.theme,distMin:st.distMin,on:st.on,cfov:st.cfov,off:st.off,hr:st.hr,sr:st.sr,fr:st.fr,ff:st.ff,openNow:st.openNow,lang:st.lang}))}catch(e){}};
 
 function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*6371e3*Math.asin(Math.sqrt(h))}
 function bear(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
@@ -123,13 +123,13 @@ function localLang(lat,lon){
   if(lat>55.3&&lat<69.1&&lon>11&&lon<24.2&&(lon>=12.5||lat<59))return'sv';
   if(lat>57.9&&lat<71.2&&lon>4.5&&lon<31.2)return'no';
   return null}
-const load={hist:'',sky:'',food:'',spot:'',bus:''},seq={hist:0,sky:0,food:0,spot:0,bus:0},FETCHERS={};let ffr=0;
+const load={hist:'',sky:'',food:'',spot:''},seq={hist:0,sky:0,food:0,spot:0},FETCHERS={};let ffr=0;
 const timeout=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const bucket=r=>r<=5?5:r<=10?10:20;let sfr=0;
 const cacheKey=(k,lat,lon)=>`cl3:${k}:${k==='hist'?st.lang:k==='sky'?sfr:k==='food'?ffr:'v1'}:${lat.toFixed(2)},${lon.toFixed(2)}`;
 function refetch(){
   if(st.lat==null)return;st.last={lat:st.lat,lon:st.lon};
-  loadLayer('hist');loadLayer('sky');loadLayer('food');if(st.on.spot)loadLayer('spot');if(st.on.bus)loadLayer('bus');
+  loadLayer('hist');loadLayer('sky');loadLayer('food');if(st.on.spot)loadLayer('spot');
 }
 function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build()}
 // plain copy of an item without on-screen state, so cached data never carries stale DOM fields
@@ -155,6 +155,14 @@ async function loadLayer(k){
     setTimeout(()=>{if(my===seq[k])loadLayer(k)},15000);
   }
 }
+// the same article in the language chosen in Settings, when one exists (e.g. Danish OSM links -> English)
+const wpCache=new Map();
+async function wikiPref(lang,title){
+  const want=WL();if(!lang||lang===want)return{lang,title};
+  const k=lang+':'+title+'>'+want;if(wpCache.has(k))return wpCache.get(k);let r={lang,title};
+  try{const j=await(await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=langlinks&lllang=${want}&redirects=1&format=json&origin=*`,{signal:timeout(8000)})).json();
+    const p=Object.values(j.query?.pages||{})[0],t=p?.langlinks?.[0]?.['*'];if(t)r={lang:want,title:t}}catch(e){}
+  wpCache.set(k,r);return r}
 async function wikiGeo(lang,lat,lon){
   const u=`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat.toFixed(4)}%7C${lon.toFixed(4)}&gsradius=10000&gslimit=500&format=json&origin=*`;
   const r=await fetch(u,{signal:timeout(15000)});if(!r.ok)throw new Error(r.status);
@@ -284,33 +292,6 @@ function spotInfo(it){const D=sunToday(),so=WX?sunsetOutlook(WX):null,box=$('#pi
   box.innerHTML=`<p>${esc(faces)} ${it.photos?`${it.photos} photos on Wikimedia Commons were taken within about 150 m.`:''}</p>
     ${D.set?`<p>Sunset ${esc(hm(D.set.t))}${D.ge0?`, golden hour from ${esc(hm(D.ge0.t))}`:''}${so?` · ${so.v==='Promising'?'looks promising':so.v==='Clear'?'clear sky':so.v==='Fair'?'might be worth it':'unlikely to be colourful'}`:''}.</p>`:''}
     <p><a href="https://commons.wikimedia.org/wiki/Special:Nearby#/coord/${it.lat.toFixed(5)},${it.lon.toFixed(5)}" target="_blank" rel="noopener">See photos taken here</a></p>`}
-// ---- transport: stops from OpenStreetMap; live departures from Rejseplanen with your key
-async function fetchBus(lat,lon){
-  lat=Math.round(lat*200)/200;lon=Math.round(lon*200)/200;
-  const q=`[out:json][timeout:20][bbox:${bbox(lat,lon,1300)}];(node["highway"="bus_stop"]["name"];node["railway"~"^(tram_stop|station|halt)$"]["name"];node["public_transport"="station"]["name"];);out tags 600;`;
-  let els=null,err;for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(22000)});if(!r.ok)throw new Error(r.status);els=(await r.json()).elements||[];break}catch(e){err=e}}
-  if(!els)throw err||new Error('no response');const out=[];
-  for(const e of els){const t=e.tags||{},rail=!!t.railway||t.train==='yes'||t.light_rail==='yes'||t.tram==='yes';
-    const o={k:'bus',id:'s'+e.id,name:t.name,kind:t.railway==='tram_stop'||t.light_rail==='yes'||t.tram==='yes'?'Light rail':rail?'Station':'Bus stop',lat:e.lat,lon:e.lon,rail};
-    const same=out.find(x=>x.name===o.name&&dist(x.lat,x.lon,o.lat,o.lon)<90);if(same){if(o.rail&&!same.rail){same.kind=o.kind;same.rail=true}continue}out.push(o)}
-  return out;
-}
-FETCHERS.bus=fetchBus;
-async function busBoard(it){
-  const box=$('#pinMore');
-  if(!st.rpKey){box.innerHTML='<p>Add your free Rejseplanen API key in Settings to see live departures here.</p><p><a href="https://labs.rejseplanen.dk" target="_blank" rel="noopener">Get a key from Rejseplanen Labs</a></p>';return}
-  box.innerHTML='<p>Loading departures…</p>';const K=encodeURIComponent(st.rpKey),B='https://www.rejseplanen.dk/api/';
-  try{const ns=await(await fetch(`${B}location.nearbystops?accessId=${K}&originCoordLat=${it.lat}&originCoordLong=${it.lon}&r=200&maxNo=4&format=json`,{signal:timeout(10000)})).json();
-    const L=(ns.stopLocationOrCoordLocation||[]).map(x=>x.StopLocation).filter(Boolean);if(!L.length)throw new Error('no stop');
-    const stop=L.find(x=>x.name&&x.name.toLowerCase().includes(it.name.toLowerCase().slice(0,6)))||L[0];
-    const db=await(await fetch(`${B}departureBoard?accessId=${K}&id=${encodeURIComponent(stop.extId||stop.id)}&maxJourneys=10&duration=90&format=json`,{signal:timeout(10000)})).json();
-    const D=(db.Departure||[]).slice(0,10);if(!D.length){box.innerHTML='<p>No departures in the next 90 minutes.</p>';return}
-    box.innerHTML='<ul class="times"></ul><p class="hint">Live departures from Rejseplanen.</p>';const ul=box.querySelector('ul');
-    for(const d of D){const li=document.createElement('li'),line=(d.ProductAtStop?.displayNumber||d.ProductAtStop?.line||d.Product?.[0]?.displayNumber||d.Product?.[0]?.line||d.name||'').toString(),
-        tt=(d.rtTime||d.time||'').slice(0,5),late=d.rtTime&&d.time&&d.rtTime!==d.time;
-      li.innerHTML='<b></b><span></span>';li.querySelector('b').textContent=`${line} → ${d.direction||''}`;li.querySelector('span').textContent=tt+(late?' (was '+d.time.slice(0,5)+')':'');ul.appendChild(li)}
-  }catch(e){box.innerHTML='<p>Couldn’t load departures. Check your Rejseplanen key in Settings, or try again shortly.</p>'}
-}
 // Small opening_hours reader for the common forms ("Mo-Fr 08:00-17:00; Sa 10:00-14:00; Su off", "24/7").
 // Returns {open:true|false, until:'22:00'} or null when the hours use a form it doesn't understand.
 const DN=['Su','Mo','Tu','We','Th','Fr','Sa'];
@@ -394,7 +375,6 @@ sunny:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1.5v2.5M12 20v2.5M4.2 4.2l1.8 1.8
 cloud:'M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 20.5 12a3.5 3.5 0 0 1-3 7z',
 moon:'M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z',
 camera:'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-bus:'M6 3h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M8 21v-3M16 21v-3M7.5 14.5h.01M16.5 14.5h.01',
 book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'};
 const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.pin}"/></svg>`;
 const SKYICON={Church:'church',Cathedral:'cathedral',Tower:'tower',Lighthouse:'lighthouse',Windmill:'windmill',Castle:'castle',Chimney:'chimney',Mast:'mast','Water tower':'water',Peak:'peak',Hill:'peak',Skyscraper:'tall','Tall building':'tall',Monument:'monument'};
@@ -411,4 +391,4 @@ const HISTICON=[
 [/park|have\b|garden|skov|forest|\bsø\b|lake|strand|beach|botanisk|botanical/i,'tree'],
 [/tårn|tower|turm|\btour\b/i,'tower'],[/statue|monument|mindesmærke|skulptur|sculpture|memorial/i,'monument'],[/mølle|windmill|mill\b/i,'windmill'],
 [/gade|\bvej\b|street|road|plads|square|torv|kvarter|district|bydel|allé|\bgate\b/i,'street']];
-const iconFor=it=>it.k==='tour'||it.k==='pin'?'pin':it.k==='spot'?'camera':it.k==='bus'?'bus':it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);
+const iconFor=it=>it.k==='tour'||it.k==='pin'?'pin':it.k==='spot'?'camera':it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);

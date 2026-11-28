@@ -12,9 +12,8 @@ function geom(){
   const food=st.items.filter(i=>i.k==='food'&&i.d<=st.fr*1000&&(st.ff==='all'||i.cat===st.ff)&&!(st.openNow&&i.os&&!i.os.open)).sort((a,b)=>a.d-b.d).slice(0,40);
   $('#nHist').textContent=`${hist.length} nearby`;$('#nSky').textContent=`${sky.length} landmarks`;$('#nFood').textContent=st.on.food?`${food.length} places`:'Cafés, bars';
   const spot=st.on.spot?st.items.filter(i=>i.k==='spot'&&i.d<=5000).map(i=>(i.sc=spotScore(i),i)).sort((a,b)=>b.sc-a.sc).slice(0,15):[];
-  const bus=st.on.bus?st.items.filter(i=>i.k==='bus'&&i.d<=900).sort((a,b)=>a.d-b.d).slice(0,16):[];
-  $('#nSpot').textContent=st.on.spot?`${spot.length} spots`:'Best views tonight';$('#nBus').textContent=st.on.bus?`${bus.length} stops`:'Stops, departures';
-  shown=[...sky,...spot,...food,...bus,...hist];
+  $('#nSpot').textContent=st.on.spot?`${spot.length} spots`:'Best views tonight';
+  shown=[...sky,...spot,...food,...hist];
   if(nav){const t=nav.target;t.d=dist(st.lat,st.lon,t.lat,t.lon);t.b=bear(st.lat,st.lon,t.lat,t.lon);t.e=t.k==='sky'?deg(Math.atan2((t.h||30)-EYE,Math.max(t.d,20))):0;
     shown=[t,...shown.filter(i=>i.id!==t.id)]}
   for(const it of shown){
@@ -23,12 +22,12 @@ function geom(){
       it.el.querySelector('b').textContent=it.name;it.el.querySelector('.pill').addEventListener('click',()=>openInfo(it));layer.appendChild(it.el)}
     if(it.k==='food'){const sp=it.el.querySelector('span');sp.textContent=`${it.cuisine||it.kind} · ${fmtD(it.d)}`;
       if(it.os){const o=document.createElement('em');o.className=it.os.open?'op':'cl';o.style.fontStyle='normal';o.textContent=it.os.open?' · Open':' · Closed';sp.appendChild(o)}}
-    else if(it.k==='spot'||it.k==='bus')it.el.querySelector('span').textContent=`${it.kind} · ${fmtD(it.d)}${it.k==='spot'&&it.dir!=null&&sunToday().set&&Math.abs(norm(it.dir-sunToday().set.az))<55?' · faces sunset':''}`;
+    else if(it.k==='spot')it.el.querySelector('span').textContent=`${it.kind} · ${fmtD(it.d)}${it.k==='spot'&&it.dir!=null&&sunToday().set&&Math.abs(norm(it.dir-sunToday().set.az))<55?' · faces sunset':''}`;
     else it.el.querySelector('span').textContent=it.k==='sky'?`${it.kind} · ${fmtD(it.d)}${it.known?' · '+Math.round(it.h)+' m':''}`:fmtD(it.d)+' '+cardOf(it.b);
   }
   const keepEl=new Set(shown.map(i=>i.el));
   for(const el of layer.querySelectorAll('.lbl'))if(!keepEl.has(el)){el.style.display='none';if(el._it){el._it.vis=false;el._it.op=0}}
-  for(const it of shown){it.el._it=it;const far=nav&&it===nav.target?0:Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr,spot:5,bus:.9}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
+  for(const it of shown){it.el._it=it;const far=nav&&it===nav.target?0:Math.min(1,it.d/({sky:st.sr,hist:st.hr,food:st.fr,spot:5}[it.k]*1000));it.sc=+(1-.22*far).toFixed(3);
     it.el.style.setProperty('--s',it.sc);const hid=it.el.style.display!=='block';if(hid)it.el.style.display='block';const p=it.el.querySelector('.pill');it.w=p.offsetWidth*it.sc;it.hh=p.offsetHeight*it.sc;if(hid)it.el.style.display='none'}
 }
 function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(const it of st.items)it.el=null;if(nav)nav.target.el=null;geom()}
@@ -72,12 +71,12 @@ function frame(){
   $('#horizon').style.transform=`translateY(${hy}px)`;
   if(fb.style.display==='block')fb.style.setProperty('--hy',Math.round(hy)+'px');
   // ground tags: distance maps (log scale) onto the band below the horizon — near = low, far = just under the horizon
-  const dmin=20,dmax=Math.max(st.on.hist?st.hr*1000:0,st.on.food?st.fr*1000:0,st.on.spot?5000:0,st.on.bus?900:0,nav&&nav.target.k!=='sky'?Math.min(nav.target.d||0,10000):0,150);
+  const dmin=20,dmax=Math.max(st.on.hist?st.hr*1000:0,st.on.food?st.fr*1000:0,st.on.spot?5000:0,nav&&nav.target.k!=='sky'?Math.min(nav.target.d||0,10000):0,150);
   const band=Math.max(70,Math.min(H*.46,maxY-hy-34));
   const gy=d=>hy+26+band*(1-Math.min(1,Math.max(0,Math.log(Math.max(d,dmin)/dmin)/Math.log(dmax/dmin))));
   const dpr=devicePixelRatio||1;if(rc.width!==Math.round(W*dpr)||rc.height!==Math.round(H*dpr)){rc.width=Math.round(W*dpr);rc.height=Math.round(H*dpr)}
   rcx.setTransform(dpr,0,0,dpr,0,0);rcx.clearRect(0,0,W,H);
-  if(st.on.hist||st.on.food||st.on.spot||st.on.bus){
+  if(st.on.hist||st.on.food||st.on.spot){
     rcx.font='600 11px system-ui';rcx.textAlign='left';rcx.textBaseline='bottom';
     for(const r of[50,100,200,500,1000,2000,5000,10000]){if(r<dmin*1.5||r>dmax)continue;const y=gy(r);if(y>maxY||y<hy+10)continue;
       rcx.strokeStyle='rgba(255,255,255,.22)';rcx.lineWidth=1;rcx.setLineDash([3,7]);rcx.beginPath();rcx.moveTo(0,y);rcx.lineTo(W,y);rcx.stroke();
@@ -102,7 +101,7 @@ function frame(){
           it.sy=it.vis&&it.sy!=null?it.sy+(y-it.sy)*glide:y;
           it.el.style.transform=`translate3d(${x.toFixed(1)}px,${it.sy.toFixed(1)}px,0)`;
           if(it.k==='sky'){const s=it.el.firstChild;s.style.top=it.hh/2+'px';s.style.height=Math.max(0,ay-it.sy-it.hh/2)+'px'}
-          tgt=(isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr,spot:5,bus:.9}[it.k]*1000)*.45))*(isT?1:ef)}}}
+          tgt=(isT||it.k==='sky'?1:Math.max(.6,1-it.d/({hist:st.hr,food:st.fr,spot:5}[it.k]*1000)*.45))*(isT?1:ef)}}}
     // fade rather than blink
     it.op=(it.op||0)+(tgt-(it.op||0))*fadeK;if(Math.abs(it.op-tgt)<.01)it.op=tgt;else busyUntil=now+120;
     if(it.op>.01){if(it.el.style.display!=='block')it.el.style.display='block';it.el.style.opacity=it.op.toFixed(3)}
@@ -133,8 +132,8 @@ setInterval(()=>{
   else if(st.src==='gyro')p.push('no compass: set north with compass correction');
   else if(!st.sensor)p.push(st.motion?'no direction sensor: drag to look around':'no motion data: drag to look around');
   p.push(`${shown.filter(i=>i.vis).length} in view`);
-  const L={hist:'history',sky:'skyline',food:'food',spot:'photo spots',bus:'stops'};
-  for(const k of['hist','sky','food','spot','bus']){if(!st.on[k])continue;if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
+  const L={hist:'history',sky:'skyline',food:'food',spot:'photo spots'};
+  for(const k of['hist','sky','food','spot']){if(!st.on[k])continue;if(load[k]==='loading')p.push(L[k]+' loading…');else if(load[k]==='error')p.push(L[k]+' retrying…')}
   const s=p.join(' · ');if(s!==lastS){$('#status').textContent=s;lastS=s}
 },400);
 
@@ -190,11 +189,12 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 async function openInfo(it){
   if(it.k==='tour')return;
   if(st.lat!=null){it.d=dist(st.lat,st.lon,it.lat,it.lon);it.b=bear(st.lat,st.lon,it.lat,it.lon)}
-  if(it.k==='pin'||it.k==='spot'||it.k==='bus'){openPin(it);return}
+  if(it.k==='pin'||it.k==='spot'){openPin(it);return}
   const body=$('#infoBody'),where=`${fmtD(it.d)} away · ${Math.round(it.b)}° ${cardOf(it.b)}`;
   let title=it.name,lang=it.lang,link='';
+  if(it.k==='hist'&&lang!==WL()){({lang,title}=await wikiPref(lang,title))}
   if(it.k==='hist')link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`;
-  else if(it.wiki.includes(':')){[lang,title]=[it.wiki.split(':')[0],it.wiki.slice(it.wiki.indexOf(':')+1)];link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`}
+  else if(it.wiki.includes(':')){[lang,title]=[it.wiki.split(':')[0],it.wiki.slice(it.wiki.indexOf(':')+1)];({lang,title}=await wikiPref(lang,title));link=`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_'))}`}
   if(it.k==='food'){
     const os=openState(it.oh),dir=`https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lon}&travelmode=walking`;
     const web=/^https?:\/\//i.test(it.web)?it.web:'';

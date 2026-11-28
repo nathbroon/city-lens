@@ -66,7 +66,7 @@ body.flat #mini{opacity:0;pointer-events:none}
 #fz{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 140px);display:none;flex-direction:column;gap:8px}
 body.flat #fz{display:flex}body.flat.nav #fz{top:calc(env(safe-area-inset-top) + 214px)}
 #fz button[hidden]{display:none}#fz button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:22px;font-weight:600;cursor:pointer}
-body.flat #tExp,body.flat #dist,body.flat #credit{display:none}
+body.flat #tExp,body.flat #credit{display:none}
 #mini{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 160px);width:136px;height:136px;border-radius:18px;overflow:hidden;display:none;z-index:3;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);background:#0d1218;cursor:pointer;transition:all .22s ease}
 body.nav #mini{display:block}
 #mini canvas{width:100%;height:100%;display:block}
@@ -101,7 +101,23 @@ body.nav #toast{top:calc(222px + env(safe-area-inset-top))}
 #top{position:fixed;left:0;right:0;top:0;padding-top:env(safe-area-inset-top);background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
 #tape{display:block;width:100%;height:46px}
 #status{text-align:center;font-size:12.5px;opacity:.85;padding:0 12px 8px;text-shadow:0 1px 3px #000}
-#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:7px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;align-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6))}
+#dock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.32);z-index:4}
+#dock button{min-height:46px;border-radius:23px;border:0;background:transparent;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
+#dock button svg{flex:none}#dock #tSet{width:46px;padding:0;justify-content:center;border:0;background:transparent;min-height:46px}
+#dock #tLayers{background:rgba(255,255,255,.14)}body.light #dock #tLayers{background:rgba(14,22,32,.08)}
+#dock .tour svg{color:var(--tour)}
+.dots{display:flex;gap:3px;margin-left:2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+#layersS{z-index:6}body.sheeted #credit{display:none}#layersS h2{margin-bottom:10px}
+.grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:-8px auto 12px;touch-action:none}body.light .grab{background:rgba(14,22,32,.25)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px 10px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;min-height:104px;color:inherit;font:inherit;min-width:0}
+.tile i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--c);color:var(--c);transition:background .15s,color .15s}
+.tile i svg{width:24px;height:24px}
+.tile[aria-pressed=true] i{background:var(--c);color:#0b1118}
+.tile[aria-pressed=true]{border-color:var(--c)}
+.tile b{font-size:14px;font-weight:650}.tile small{font-size:11.5px;opacity:.7;line-height:1.25;text-align:center;min-height:15px}
+#layersS #dist{position:static;margin:0;max-width:none;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none}
+#layersS #dist .dh{display:none}#layersS .lh{font-size:13px;font-weight:700;opacity:.7;margin:0 0 2px}
 button,select{font:inherit;color:inherit}
 .tog,.icon{flex:none;min-height:46px;border-radius:23px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:0 14px;display:inline-flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
 .tog i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c)}
@@ -180,7 +196,7 @@ body.light .sheet a{color:#0a5bc4}
 body.light #guide{background:rgba(255,255,255,.92);color:#0e1620}body.light #gStop{color:#0e1620}
 body.light #mini{background:#edf0f3}
 body.light #top{background:linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,0))}body.light #status{text-shadow:none}
-body.light #bar{background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.6))}
+
 body.light #credit{color:#0e1620;text-shadow:none}
 body.light .dh::before{background:rgba(14,22,32,.4)}
 body.light .pill span,body.light .tog small{opacity:.72}
@@ -201,11 +217,27 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
 <div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
-<div id="dist"><button type="button" class="dh" id="dHandle" aria-expanded="true" aria-label="Hide distance sliders"><span class="sum" id="dSum"></span><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
+<div id="dock" role="toolbar" aria-label="Controls">
+  <button id="tLayers" aria-expanded="false" aria-controls="layersS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers<span class="dots" id="ldots"></span></button>
+  <button class="tour" id="tTour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20c3 0 3-5 7-5s4 5 7 5M5 20a2 2 0 1 0 0-.01M19 4l-3 3 3 3M16 7h-4a4 4 0 0 0 0 8"/></svg>Tour</button>
+  <button id="tSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</div>
+<div class="sheet" id="layersS" role="dialog" aria-label="Layers"><div class="grab" id="lGrab"></div>
+  <h2>Layers</h2>
+  <div class="tiles">
+    <button class="tile hist" id="tHist" aria-pressed="true"><i data-ic="book"></i><b>History</b><small id="nHist"></small></button>
+    <button class="tile sky" id="tSky" aria-pressed="true"><i data-ic="tower"></i><b>Skyline</b><small id="nSky"></small></button>
+    <button class="tile food" id="tFood" aria-pressed="false"><i data-ic="restaurant"></i><b>Food</b><small id="nFood"></small></button>
+    <button class="tile sun" id="tSun" aria-pressed="false"><i data-ic="sunny"></i><b>Sun</b><small>Golden hour</small></button>
+    <button class="tile wx" id="tWx" aria-pressed="false"><i data-ic="cloud"></i><b>Weather</b><small>Clouds, wind, rain</small></button>
+    <button class="tile night" id="tNight" aria-pressed="false"><i data-ic="moon"></i><b>Night sky</b><small>Stars, planets, ISS</small></button>
+  </div>
+  <div id="dist"><p class="lh">How far to look</p><button type="button" class="dh" id="dHandle" aria-expanded="true" aria-label="Hide distance sliders"><span class="sum" id="dSum"></span><span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
   <label class="dr hist" id="dHist"><span>History</span><input type="range" id="hrS" min="0" max="100" step="1" aria-label="History distance"><output id="hrO"></output></label>
   <label class="dr food" id="dFood"><span>Food</span><input type="range" id="frS" min="0" max="100" step="1" aria-label="Food and drink distance"><output id="frO"></output></label>
   <div class="chips" id="chips"><button class="chip" data-f="all">All</button><button class="chip" data-f="coffee">Coffee &amp; cake</button><button class="chip" data-f="eat">Eat</button><button class="chip" data-f="drink">Drinks</button><button class="chip" id="openNow">Open now</button></div>
   <label class="dr sky" id="dSky"><span>Skyline</span><input type="range" id="srS" min="0" max="100" step="1" aria-label="Skyline distance"><output id="srO"></output></label>
+</div>
 </div>
 <button id="tExp" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></button>
 
@@ -226,16 +258,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
 <div class="sheet tour" id="stopS" role="dialog" aria-label="Tour stop"><button class="close" data-close aria-label="Close">×</button><div id="stopBody"></div></div>
 <div id="credit">© OpenStreetMap contributors · Wikipedia</div>
 
-<div id="bar">
-  <button class="tog hist" id="tHist" aria-pressed="true"><i></i>History <small id="nHist"></small></button>
-  <button class="tog food" id="tFood" aria-pressed="false"><i></i>Food <small id="nFood"></small></button>
-  <button class="tog sky" id="tSky" aria-pressed="true"><i></i>Skyline <small id="nSky"></small></button>
-  <button class="tog sun" id="tSun" aria-pressed="false"><i></i>Sun</button>
-  <button class="tog wx" id="tWx" aria-pressed="false"><i></i>Weather</button>
-  <button class="tog night" id="tNight" aria-pressed="false"><i></i>Night sky</button>
-  <button class="tog tour" id="tTour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20c3 0 3-5 7-5s4 5 7 5M5 20a2 2 0 1 0 0-.01M19 4l-3 3 3 3M16 7h-4a4 4 0 0 0 0 8"/></svg>Tour</button>
-  <button class="icon" id="tSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-</div>
+
 
 <div class="sheet" id="info" role="dialog" aria-label="Place details"><button class="close" data-close aria-label="Close">×</button><div id="infoBody"></div></div>
 
@@ -247,7 +270,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <div class="row"><label for="theme">Appearance</label><select id="theme"><option value="auto">Automatic (day/night)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 24 · richer live weather</p>
+  <p class="hint">Version 25 · layers dock</p>
 </div>
 
 <div id="intro">
@@ -554,6 +577,9 @@ icecream:'M7 10a5 5 0 0 1 10 0zM7 10l5 12 5-12',
 bakery:'M5 11a7 5 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM9 11v5M12 11v5M15 11v5',
 walk:'M13.5 5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM9 22l2.5-7.5L14 17v5M7 12.5L9.5 8l3.5.5 2 3.5 3 1M12 8.5l-1.5 6',
 bike:'M5.5 18.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18.5 18.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 15L9 8.5h6L18.5 15M9 8.5L12 15h-6.5M13.5 5.5H16l-1 3',
+sunny:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1.5v2.5M12 20v2.5M4.2 4.2l1.8 1.8M18 18l1.8 1.8M1.5 12H4M20 12h2.5M4.2 19.8L6 18M18 6l1.8-1.8',
+cloud:'M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 20.5 12a3.5 3.5 0 0 1-3 7z',
+moon:'M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10z',
 book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'};
 const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.pin}"/></svg>`;
 const SKYICON={Church:'church',Cathedral:'cathedral',Tower:'tower',Lighthouse:'lighthouse',Windmill:'windmill',Castle:'castle',Chimney:'chimney',Mast:'mast','Water tower':'water',Peak:'peak',Hill:'peak',Skyscraper:'tall','Tall building':'tall',Monument:'monument'};
@@ -1302,7 +1328,7 @@ function geom(){
   const sky=st.items.filter(i=>i.k==='sky'&&i.d<=st.sr*1000*(i.kind==='Peak'?2:1)&&i.d>25).sort((a,b)=>b.score-a.score).slice(0,40);
   for(const i of st.items)if(i.k==='food')i.os=openState(i.oh);
   const food=st.items.filter(i=>i.k==='food'&&i.d<=st.fr*1000&&(st.ff==='all'||i.cat===st.ff)&&!(st.openNow&&i.os&&!i.os.open)).sort((a,b)=>a.d-b.d).slice(0,40);
-  $('#nHist').textContent=hist.length;$('#nSky').textContent=sky.length;$('#nFood').textContent=food.length;
+  $('#nHist').textContent=`${hist.length} nearby`;$('#nSky').textContent=`${sky.length} landmarks`;$('#nFood').textContent=st.on.food?`${food.length} places`:'Cafés, bars';
   shown=[...sky,...food,...hist];
   if(nav){const t=nav.target;t.d=dist(st.lat,st.lon,t.lat,t.lon);t.b=bear(st.lat,st.lon,t.lat,t.lon);t.e=t.k==='sky'?deg(Math.atan2((t.h||30)-EYE,Math.max(t.d,20))):0;
     shown=[t,...shown.filter(i=>i.id!==t.id)]}
@@ -1449,7 +1475,7 @@ $('#tExp').onclick=()=>setExplore(!st.explore);
 addEventListener('keydown',e=>{if(st.sensor)return;if(e.key==='ArrowLeft')st.heading=(st.heading+355)%360;if(e.key==='ArrowRight')st.heading=(st.heading+5)%360});
 
 /* ---------- sheets ---------- */
-function openSheet(id){for(const s of document.querySelectorAll('.sheet'))s.classList.toggle('open',s.id===id)}
+function openSheet(id){document.body.classList.toggle('sheeted',!!id);for(const s of document.querySelectorAll('.sheet'))s.classList.toggle('open',s.id===id)}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>openSheet('')));
 async function openInfo(it){
   if(it.k==='tour')return;
@@ -1482,7 +1508,8 @@ async function openInfo(it){
 }
 
 /* ---------- controls ---------- */
-function syncTog(){for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight']])$(id).setAttribute('aria-pressed',st.on[k]);
+function layerDots(){const d=$('#ldots');d.textContent='';for(const k of['hist','sky','food','sun','wx','night'])if(st.on[k]){const i=document.createElement('i');i.className=k;d.appendChild(i)}}
+function syncTog(){layerDots();for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight']])$(id).setAttribute('aria-pressed',st.on[k]);
   for(const c of document.querySelectorAll('.chip[data-f]'))c.setAttribute('aria-pressed',c.dataset.f===st.ff);$('#openNow').setAttribute('aria-pressed',st.openNow)}
 $('#tFood').onclick=()=>{st.on.food=!st.on.food;syncTog();showDist();save()};
 $('#tSun').onclick=()=>{st.on.sun=!st.on.sun;document.body.classList.toggle('sunon',st.on.sun);syncTog();save();const b=$('#sunInfo');if(st.on.sun&&st.lat!=null){b.hidden=false;b.querySelector('span').textContent=sunSummary().line}else b.hidden=true};
@@ -1492,6 +1519,15 @@ setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
 $('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
 $('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
 $('#tSet').onclick=()=>openSheet('settings');
+for(const i of document.querySelectorAll('.tile i[data-ic]'))i.innerHTML=svgIcon(i.dataset.ic);
+{const L=$('#layersS'),B=$('#tLayers');
+  B.onclick=()=>{const open=!L.classList.contains('open');openSheet(open?'layersS':'');B.setAttribute('aria-expanded',open);if(open)showDist()};
+  // tap the view, or drag the grab bar down, to close
+  layer.addEventListener('pointerdown',()=>{if(L.classList.contains('open')){openSheet('');B.setAttribute('aria-expanded',false)}},true);
+  let y0=null;const g=$('#lGrab');
+  g.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+  g.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0>40){y0=null;openSheet('');B.setAttribute('aria-expanded',false)}},{passive:true});
+  g.addEventListener('click',()=>{openSheet('');B.setAttribute('aria-expanded',false)});}
 const fov=$('#fov'),off=$('#off');
 const showSet=()=>{$('#fovO').textContent=st.cfov+'°';$('#offO').textContent=(st.off>0?'+':'')+st.off+'°'};
 fov.value=st.cfov;off.value=st.off;$('#lang').value=st.lang;showSet();syncTog();
@@ -1518,7 +1554,7 @@ function showDist(){distSummary();$('#dist').classList.toggle('none',!(st.on.his
 $('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);
   $('#dFood').classList.toggle('off',!st.on.food);$('#chips').classList.toggle('off',!st.on.food);
   $('#dHist').classList.toggle('off',!st.on.hist);$('#dSky').classList.toggle('off',!st.on.sky);
-  let r=$('#dist').getBoundingClientRect();if(!r.height){if(document.body.classList.contains('flat'))return;r=$('#bar').getBoundingClientRect();if(!r.height)return}maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
+  const r=$('#dock').getBoundingClientRect();if(!r.height)return;maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
 hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);frS.value=toV(st.fr,FR);
 
 frS.oninput=()=>{st.fr=+toKm(+frS.value,FR).toFixed(2);showDist();soon()};
@@ -1528,7 +1564,7 @@ hrS.oninput=()=>{st.hr=+toKm(+hrS.value,HR).toFixed(2);showDist();soon()};
 srS.oninput=()=>{st.sr=+toKm(+srS.value,SR).toFixed(1);showDist();soon()};
 hrS.onchange=save;
 srS.onchange=()=>{save();if(bucket(st.sr)>sfr&&st.lat!=null)loadLayer('sky')};
-showDist();if(st.distMin)setDistMin(true);
+st.distMin=false;showDist();
 $('#lang').onchange=e=>{st.lang=e.target.value;save();st.last=null;refetch()};
 addEventListener('resize',()=>{showDist();if(st.items.length)geom()});
 

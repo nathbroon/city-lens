@@ -197,7 +197,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div class="row"><label for="off">Compass correction<output id="offO"></output></label><input type="range" id="off" min="-180" max="180" step="1"></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 12 · interactive map</p>
+  <p class="hint">Version 13 · decluttered map</p>
 </div>
 
 <div id="intro">
@@ -853,17 +853,33 @@ function drawFlat(){
   // route and tour stops
   if(nav){const col=getComputedStyle(document.documentElement).getPropertyValue('--'+nav.target.k).trim()||'#fff';
     line(nav.pts.slice(nav.idx),()=>{c.strokeStyle='#fff';c.lineWidth=9;c.stroke();c.strokeStyle=col;c.lineWidth=5.5;c.stroke()})}
-  // places
+  // places: keep the most important in each patch of screen; the rest fold into a "+n" count
   hits=[];const cols=getComputedStyle(document.documentElement),labelBoxes=[];
-  const list=shown.filter(it=>st.on[it.k]||(nav&&it===nav.target)).slice().sort((a,b)=>a.d-b.d);
-  for(const it of list){const[x,y]=XY(it.lat,it.lon);if(x<-20||x>W+20||y<top-10||y>bottom+10)continue;
-    const isT=nav&&it===nav.target,r=isT?17:13,col=cols.getPropertyValue('--'+it.k).trim()||'#fff';
+  const imp=it=>{if(nav&&it===nav.target)return 100;const ic=iconFor(it),d=(it.d||0)/2000;
+    if(it.k==='sky')return 5+(it.known?1:0)+Math.min(3,(it.h||0)/40)-d;
+    if(it.k==='hist')return(NOTABLE.has(ic)?4:ic==='book'?1.5:ic==='street'?1:2.5)-d;
+    if(it.k==='then')return 2.5+(it.year<1920?.5:0)-d;
+    if(it.k==='food')return 2+(it.os&&it.os.open?.5:0)-d;return 1-d};
+  const MINSEP=48,MAX=Math.max(8,Math.round(W*H/26000)),kept=[];
+  const cand=shown.filter(it=>st.on[it.k]||(nav&&it===nav.target)).map(it=>{const[x,y]=XY(it.lat,it.lon);return{it,x,y,s:imp(it),n:0}})
+    .filter(o=>o.x>-20&&o.x<W+20&&o.y>top-10&&o.y<bottom+10).sort((a,b)=>b.s-a.s);
+  for(const o of cand){
+    let near=null,nd=MINSEP;for(const k of kept){const d=Math.hypot(k.x-o.x,k.y-o.y);if(d<nd){nd=d;near=k}}
+    if(near||kept.length>=MAX){(near||kept.reduce((a,k)=>Math.hypot(k.x-o.x,k.y-o.y)<Math.hypot(a.x-o.x,a.y-o.y)?k:a)).n++;continue}
+    kept.push(o);
+  }
+  kept.forEach((o,rank)=>{const{it,x,y}=o,isT=nav&&it===nav.target,r=isT?17:o.s>=4?14:12,col=cols.getPropertyValue('--'+it.k).trim()||'#fff';
     c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();c.lineWidth=isT?3:2;c.strokeStyle=isT?'#fff':'rgba(10,14,20,.8)';c.stroke();
     c.save();c.translate(x-r*.6,y-r*.6);c.scale(r*1.2/24,r*1.2/24);c.strokeStyle='#0b1118';c.lineWidth=2.2;c.lineCap='round';c.lineJoin='round';c.stroke(path2d(iconFor(it)));c.restore();
     hits.push({x,y,it});
-    if(labelBoxes.length<16||isT){c.font='600 12.5px system-ui';const t=it.name.length>28?it.name.slice(0,27)+'…':it.name,w=c.measureText(t).width,bx=x+r+5,by=y-8;
-      if(bx+w<W-4&&!labelBoxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+16&&by+16>b[1])){labelBoxes.push([bx,by,w]);
-        c.lineWidth=4;c.strokeStyle='rgba(10,14,20,.85)';c.textAlign='left';c.strokeText(t,bx,y+4);c.fillStyle='#fff';c.fillText(t,bx,y+4)}}}
+    if(o.n){const bx=x+r*.8,by=y-r*.8,t='+'+o.n;c.font='700 10.5px system-ui';const w=Math.max(18,c.measureText(t).width+8);
+      c.beginPath();c.roundRect?c.roundRect(bx-w/2,by-9,w,18,9):c.rect(bx-w/2,by-9,w,18);c.fillStyle='#fff';c.fill();c.fillStyle='#0b1118';c.textAlign='center';c.fillText(t,bx,by+4);
+      hits.push({x:bx,y:by,zoom:true,r:11})}
+    // names only for the most important few
+    if(rank<7||isT){c.font='600 12.5px system-ui';const t=it.name.length>26?it.name.slice(0,25)+'…':it.name,w=c.measureText(t).width,bx=x+r+(o.n?14:5),by=y-8;
+      const hitsBadge=kept.some(k=>k!==o&&k.x+16>bx&&k.x-16<bx+w&&k.y+16>by&&k.y-16<by+16);
+      if(bx+w<W-4&&!hitsBadge&&!labelBoxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+16&&by+16>b[1])){labelBoxes.push([bx,by,w]);
+        c.lineWidth=4;c.strokeStyle='rgba(10,14,20,.85)';c.textAlign='left';c.strokeText(t,bx,y+4);c.fillStyle='#fff';c.fillText(t,bx,y+4)}}});
   // you
   const fa=rad(st.heading-rotD)-Math.PI/2;c.beginPath();c.moveTo(ux,uy);c.arc(ux,uy,46,fa-.5,fa+.5);c.closePath();c.fillStyle='rgba(80,160,255,.25)';c.fill();
   c.beginPath();c.arc(ux,uy,8,0,7);c.fillStyle='#3d8bff';c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();
@@ -894,7 +910,10 @@ const endPtr=e=>{ptrs.delete(e.pointerId);startGesture()};
 flat.addEventListener('pointerup',endPtr);flat.addEventListener('pointercancel',endPtr);
 flat.addEventListener('wheel',e=>{e.preventDefault();if(!G)return;freeze();const w=unproj(e.offsetX,e.offsetY);mapZoom=Math.max(.15,Math.min(12,mapZoom*Math.exp(-e.deltaY*.0015)));anchor(w,e.offsetX,e.offsetY)},{passive:false});
 flat.addEventListener('click',e=>{if(moved)return;const r=flat.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=30*30;
-  for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;best=h}}if(best)openInfo(best.it)});
+  for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2*(h.zoom?1:1);if(d<(h.zoom?14*14:bd)&&d<bd){bd=d;best=h}}
+  if(!best)return;
+  if(best.zoom){freeze();const w=unproj(best.x,best.y);mapZoom=Math.min(12,mapZoom*2.2);anchor(w,G.cx,G.cy);return}
+  openInfo(best.it)});
 $('#fzRe').onclick=follow;
 /* ---------- 2D route map ---------- */
 const mini=$('#mini'),mc=$('#mc'),mcx=mc.getContext('2d');let miniT=0;

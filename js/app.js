@@ -1,0 +1,215 @@
+// City Lens · Controls, settings, weather card and the front page.
+// Plain scripts loaded in order (see index.html); they share one global scope.
+/* ---------- controls ---------- */
+function layerDots(){const d=$('#ldots');d.textContent='';for(const k of['hist','sky','food','spot','bus','sun','wx','night'])if(st.on[k]){const i=document.createElement('i');i.className=k;d.appendChild(i)}}
+function syncTog(){layerDots();for(const[k,id]of[['hist','#tHist'],['sky','#tSky'],['food','#tFood'],['sun','#tSun'],['wx','#tWx'],['night','#tNight'],['spot','#tSpot'],['bus','#tBus']])$(id).setAttribute('aria-pressed',st.on[k]);
+  for(const c of document.querySelectorAll('.chip[data-f]'))c.setAttribute('aria-pressed',c.dataset.f===st.ff);$('#openNow').setAttribute('aria-pressed',st.openNow)}
+$('#tFood').onclick=()=>{st.on.food=!st.on.food;syncTog();showDist();save()};
+$('#tSun').onclick=()=>{st.on.sun=!st.on.sun;document.body.classList.toggle('sunon',st.on.sun);syncTog();save();const b=$('#sunInfo');if(st.on.sun&&st.lat!=null){b.hidden=false;b.querySelector('span').textContent=sunSummary().line}else b.hidden=true};
+for(const c of document.querySelectorAll('.chip[data-f]'))c.onclick=()=>{st.ff=c.dataset.f;syncTog();save();soon()};
+$('#openNow').onclick=()=>{st.openNow=!st.openNow;syncTog();save();soon()};
+setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
+$('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
+$('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
+$('#tSet').onclick=()=>openSheet('settings');
+for(const[k,id]of[['spot','#tSpot'],['bus','#tBus']])$(id).onclick=()=>{st.on[k]=!st.on[k];syncTog();showDist();save();if(st.on[k]&&st.lat!=null)loadLayer(k);else geom()};
+async function saveArea(){
+  if(st.lat==null){note('Waiting for your location…');return}
+  const btn=$('#offBtn'),stat=$('#offStat'),lat=st.lat,lon=st.lon,R=2500;btn.disabled=true;
+  const step=t=>{stat.textContent=t};let done=0;
+  try{
+    // 1. map tiles around you (the service worker keeps them)
+    const tl=[];for(const z of[12,13,14]){const b=[lat-R/111320,lon-R/(111320*Math.cos(rad(lat))),lat+R/111320,lon+R/(111320*Math.cos(rad(lat)))];
+      for(let x=Math.floor(lon2x(b[1],z));x<=Math.floor(lon2x(b[3],z));x++)for(let y=Math.floor(lat2y(b[2],z));y<=Math.floor(lat2y(b[0],z));y++)tl.push([z,x,y])}
+    const tu=await tileUrl();for(const[z,x,y]of tl){step(`Saving map… ${++done} of ${tl.length}`);try{await fetch(tu.replace('{z}',z).replace('{x}',x).replace('{y}',y))}catch(e){}}
+    // 2. places for every layer, kept on this phone
+    const pk={lat,lon,r:R,t:Date.now(),items:{}};const saveR={food:ffr,sky:sfr};ffr=3;sfr=Math.max(sfr,10);
+    for(const k of['hist','sky','food','bus','spot']){step(`Saving ${({hist:'history',sky:'skyline',food:'food and drink',bus:'stops',spot:'photo spots'})[k]}…`);
+      try{pk.items[k]=(await FETCHERS[k](lat,lon,null)).map(clean).filter(i=>k==='sky'||dist(lat,lon,i.lat,i.lon)<R+800)}catch(e){pk.items[k]=st.items.filter(i=>i.k===k).map(clean)}}
+    ffr=Math.max(saveR.food,ffr);
+    try{localStorage.setItem('clArea',JSON.stringify(pk))}catch(e){for(const k of['food','spot','bus'])pk.items[k]=pk.items[k].slice(0,400);localStorage.setItem('clArea',JSON.stringify(pk))}
+    // 3. summaries for the nearest history places
+    const hs=(pk.items.hist||[]).map(i=>[dist(lat,lon,i.lat,i.lon),i]).sort((a,b)=>a[0]-b[0]).slice(0,80).map(x=>x[1]);done=0;
+    for(const h of hs){step(`Saving summaries… ${++done} of ${hs.length}`);try{await fetch(`https://${h.lang||'en'}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.name.replace(/ /g,'_'))}`)}catch(e){}}
+    // 4. weather
+    try{await getWeather(lat,lon)}catch(e){}
+    const n=Object.values(pk.items).reduce((a,v)=>a+v.length,0);
+    step(`Saved ${new Date().toLocaleDateString([], {day:'numeric',month:'short'})}: about 2.5 km around here, ${n} places, ${tl.length} map tiles.`);note('Area saved. City Lens will use it when you’re offline.');
+  }catch(e){step('Saving stopped. Check your connection and try again.')}
+  btn.disabled=false;
+}
+$('#offBtn').onclick=saveArea;
+{const pk=areaPack();if(pk)$('#offStat').textContent=`Saved ${new Date(pk.t).toLocaleDateString([], {day:'numeric',month:'short'})}: about ${(pk.r/1000).toFixed(1)} km around a spot you chose. Save again to update or move it.`}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('#rpKey').value=st.rpKey||'';$('#rpKey').onchange=e=>{st.rpKey=e.target.value.trim();save();note(st.rpKey?'Rejseplanen key saved on this phone.':'Rejseplanen key removed.')};
+for(const i of document.querySelectorAll('.tile i[data-ic]'))i.innerHTML=svgIcon(i.dataset.ic);
+{const L=$('#layersS'),B=$('#tLayers');
+  B.onclick=()=>{const open=!L.classList.contains('open');openSheet(open?'layersS':'');B.setAttribute('aria-expanded',open);if(open)showDist()};
+  // tap the view, or drag the grab bar down, to close
+  layer.addEventListener('pointerdown',()=>{if(L.classList.contains('open')){openSheet('');B.setAttribute('aria-expanded',false)}},true);
+  let y0=null;const g=$('#lGrab');
+  g.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+  g.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0>40){y0=null;openSheet('');B.setAttribute('aria-expanded',false)}},{passive:true});
+  g.addEventListener('click',()=>{openSheet('');B.setAttribute('aria-expanded',false)});}
+const fov=$('#fov'),off=$('#off');
+const showSet=()=>{$('#fovO').textContent=st.cfov+'°';$('#offO').textContent=(st.off>0?'+':'')+st.off+'°'};
+fov.value=st.cfov;off.value=st.off;$('#lang').value=st.lang;showSet();syncTog();
+fov.oninput=()=>{st.cfov=+fov.value;showSet();save()};
+off.oninput=()=>{st.off=+off.value;showSet();save()};
+// distance sliders on a log scale: history 0.2–10 km, skyline 1–20 km
+const HR=[.2,10],SR=[1,20],FR=[.1,3];
+const toKm=(v,[a,b])=>a*(b/a)**(v/100),toV=(km,[a,b])=>Math.round(100*Math.log(km/a)/Math.log(b/a));
+const fmtKm=km=>km<1?Math.round(km*1000/(km<.3?10:50))*(km<.3?10:50)+' m':(km<10?km.toFixed(1):Math.round(km))+' km';
+const hrS=$('#hrS'),srS=$('#srS'),frS=$('#frS');
+function distSummary(){const sm=$('#dSum');sm.textContent='';
+  for(const[k,label,v]of[['hist','History',st.hr],['food','Food',st.fr],['sky','Skyline',st.sr]]){if(!st.on[k])continue;
+    const e=document.createElement('span');e.className=k;e.innerHTML='<i></i>';e.append(`${label} ${fmtKm(v)}`);sm.appendChild(e)}}
+function setDistMin(m){st.distMin=m;const d=$('#dist'),h=$('#dHandle');d.classList.toggle('min',m);h.setAttribute('aria-expanded',!m);
+  h.setAttribute('aria-label',m?'Show distance sliders':'Hide distance sliders');save();requestAnimationFrame(()=>{showDist();if(st.items.length)geom()})}
+{const h=$('#dHandle');let y0=null,swiped=false;
+  h.addEventListener('click',e=>{e.preventDefault();if(swiped){swiped=false;return}setDistMin(!st.distMin)});
+  h.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;swiped=false},{passive:true});
+  h.addEventListener('touchmove',e=>{if(y0==null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(dy)>18){swiped=true;y0=null;setDistMin(dy>0)}},{passive:true});
+  h.addEventListener('touchend',()=>{y0=null});
+  h.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;y0=e.clientY;swiped=false});
+  addEventListener('pointerup',e=>{if(e.pointerType==='touch'||y0==null)return;const dy=e.clientY-y0;y0=null;if(Math.abs(dy)>18){swiped=true;setDistMin(dy>0)}});}
+function showDist(){distSummary();$('#dist').classList.toggle('none',!(st.on.hist||st.on.food||st.on.sky));
+$('#hrO').textContent=fmtKm(st.hr);$('#srO').textContent=fmtKm(st.sr);$('#frO').textContent=fmtKm(st.fr);
+  $('#dFood').classList.toggle('off',!st.on.food);$('#chips').classList.toggle('off',!st.on.food);
+  $('#dHist').classList.toggle('off',!st.on.hist);$('#dSky').classList.toggle('off',!st.on.sky);
+  const r=$('#dock').getBoundingClientRect();if(!r.height)return;maxY=r.top-12;document.documentElement.style.setProperty('--panel',(innerHeight-r.top+6)+'px')}
+hrS.value=toV(st.hr,HR);srS.value=toV(st.sr,SR);frS.value=toV(st.fr,FR);
+
+frS.oninput=()=>{st.fr=+toKm(+frS.value,FR).toFixed(2);showDist();soon()};
+frS.onchange=()=>{save();if((st.fr<=1?1:3)>ffr&&st.lat!=null)loadLayer('food')};
+let geomT;const soon=()=>{clearTimeout(geomT);geomT=setTimeout(()=>{if(st.items.length)geom()},60)};
+hrS.oninput=()=>{st.hr=+toKm(+hrS.value,HR).toFixed(2);showDist();soon()};
+srS.oninput=()=>{st.sr=+toKm(+srS.value,SR).toFixed(1);showDist();soon()};
+hrS.onchange=save;
+srS.onchange=()=>{save();if(bucket(st.sr)>sfr&&st.lat!=null)loadLayer('sky')};
+st.distMin=false;showDist();
+$('#lang').onchange=e=>{st.lang=e.target.value;save();st.last=null;refetch()};
+addEventListener('resize',()=>{showDist();if(st.items.length)geom()});
+
+/* ---------- weather (Open-Meteo, no key needed) ---------- */
+const WXC={0:['☀️','Clear','🌙'],1:['🌤️','Mostly clear','🌙'],2:['⛅','Partly cloudy','☁️'],3:['☁️','Overcast'],45:['🌫️','Fog'],48:['🌫️','Freezing fog'],
+  51:['🌦️','Light drizzle'],53:['🌦️','Drizzle'],55:['🌧️','Heavy drizzle'],56:['🌧️','Freezing drizzle'],57:['🌧️','Freezing drizzle'],61:['🌦️','Light rain'],63:['🌧️','Rain'],65:['🌧️','Heavy rain'],
+  66:['🌧️','Freezing rain'],67:['🌧️','Freezing rain'],71:['🌨️','Light snow'],73:['🌨️','Snow'],75:['❄️','Heavy snow'],77:['🌨️','Snow grains'],80:['🌦️','Showers'],81:['🌧️','Showers'],82:['⛈️','Heavy showers'],
+  85:['🌨️','Snow showers'],86:['🌨️','Snow showers'],95:['⛈️','Thunderstorm'],96:['⛈️','Thunderstorm, hail'],99:['⛈️','Thunderstorm, hail']};
+const wxIcon=(code,day=true)=>{const w=WXC[code]||['🌡️','—'];return!day&&w[2]?w[2]:w[0]};
+const wxText=code=>(WXC[code]||['','Unknown'])[1];
+let WX=null,wxAt=0,wxBusy=null;
+function getWeather(lat,lon){
+  if(WX&&Date.now()-wxAt<10*6e4&&dist(lat,lon,WX.lat,WX.lon)<3000)return Promise.resolve(WX);
+  if(wxBusy)return wxBusy;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&timezone=auto&forecast_days=2&wind_speed_unit=ms`+
+    `&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,is_day`+
+    `&minutely_15=precipitation&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,is_day`+
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset`;
+  wxBusy=fetch(u,{signal:timeout(12000)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{WX={...j,lat,lon};wxAt=Date.now();wxBusy=null;try{localStorage.setItem('clWx',JSON.stringify(WX))}catch(e){}return WX})
+    .catch(e=>{wxBusy=null;try{const o=JSON.parse(localStorage.getItem('clWx')||'null');if(o&&dist(lat,lon,o.lat,o.lon)<20000){WX=o;return WX}}catch(_){}throw e});
+  return wxBusy;
+}
+// hourly arrays are in the place's local time; find the index for "now"
+const hIdx=w=>{const t=w.hourly.time;let i=0;
+  const nowLocal=new Date(Date.now()+((w.utc_offset_seconds||0)+new Date().getTimezoneOffset()*60)*1000);
+  for(let k=0;k<t.length;k++){if(new Date(t[k])<=nowLocal)i=k}return i};
+function rainNextHour(w){
+  const m=w.minutely_15;if(!m)return{bars:[],text:''};
+  const nowLocal=new Date(Date.now()+((w.utc_offset_seconds||0)+new Date().getTimezoneOffset()*60)*1000);
+  let i=m.time.findIndex(t=>new Date(t)>nowLocal);if(i<0)i=0;i=Math.max(0,i-1);
+  const bars=m.precipitation.slice(i,i+4).map(v=>v||0),times=m.time.slice(i,i+4).map(t=>t.slice(11,16));
+  const first=bars.findIndex(v=>v>=.1);
+  const text=first<0?'Dry for the next hour':first===0?(bars.every(v=>v>=.1)?'Rain for the next hour':'Raining now, easing soon'):`Rain from about ${times[first]}`;
+  return{bars,times,text};
+}
+// will tonight's sunset be worth it? high/mid cloud catches colour; thick low cloud blocks it
+function sunsetOutlook(w){
+  const ss=w.daily?.sunset?.[0];if(!ss)return null;const t=w.hourly.time,i=t.findIndex(x=>x.slice(0,13)===ss.slice(0,13));if(i<0)return null;
+  const lo=w.hourly.cloud_cover_low[i],mid=w.hourly.cloud_cover_mid[i],hi=w.hourly.cloud_cover_high[i],rain=w.hourly.precipitation_probability?.[i]??0;
+  let v,why;
+  if(lo>75||rain>60){v='Unlikely';why='thick low cloud'+(rain>60?' and rain':'')}
+  else if((hi+mid)>=25&&(hi+mid)<=140&&lo<45){v='Promising';why='high cloud to catch the colour'}
+  else if(lo+mid+hi<15){v='Clear';why='a clean sky, colour near the horizon'}
+  else if(lo<60){v='Fair';why='some breaks in the cloud'}
+  else{v='Unlikely';why='mostly cloudy'}
+  return{v,why,time:ss.slice(11,16),lo,mid,hi};
+}
+function wearAdvice(feels,rainP,wind,code){
+  const e=[],t=[];
+  if(feels<0){e.push('🧥','🧣','🧤','🧢');t.push('a winter coat','hat','scarf','gloves')}
+  else if(feels<7){e.push('🧥','🧣');t.push('a warm coat','a scarf')}
+  else if(feels<13){e.push('🧥');t.push('a jacket')}
+  else if(feels<18){e.push('🧶');t.push('a jumper or light jacket')}
+  else if(feels<24){e.push('👕');t.push('a T-shirt')}
+  else{e.push('👕','🩳');t.push('shorts','a T-shirt')}
+  const snow=[71,73,75,77,85,86].includes(code);
+  if(snow){e.push('🥾');t.push('boots')}
+  if(rainP>=40&&!snow){if(wind>=9){e.push('🧥');t.push('a rain jacket (too windy for an umbrella)')}else{e.push('☂️');t.push('an umbrella')}}
+  if(code<=1&&feels>=15){e.push('🕶️');t.push('sunglasses')}
+  let s=t.length>1?t.slice(0,-1).join(', ')+' and '+t[t.length-1]:t[0];
+  s=s[0].toUpperCase()+s.slice(1)+'.';if(wind>=9&&rainP<40)s+=' It’s windy.';if(wind>=9&&rainP<40)e.push('💨');
+  const list=[...new Set(e)];return{e:list.join(''),list,s};
+}
+const windFrom=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+function renderWeather(el,w){
+  const c=w.current,day=!!c.is_day,i=hIdx(w),H=w.hourly,rp=Math.max(...H.precipitation_probability.slice(i,i+4).map(v=>v||0));
+  const wear=wearAdvice(c.apparent_temperature,rp,c.wind_speed_10m,c.weather_code),rn=rainNextHour(w);
+  const hrs=[];for(let k=0;k<5;k++){const j=i+k;if(j>=H.time.length)break;const p=H.precipitation_probability[j]||0;
+    hrs.push(`<div class="h"><span class="tm">${k?esc(H.time[j].slice(11,13)):'Now'}</span><span class="em">${k?wxIcon(H.weather_code[j],!!H.is_day[j]):wxIcon(c.weather_code,day)}</span><span class="tp">${Math.round(k?H.temperature_2m[j]:c.temperature_2m)}°</span><span class="rp">${p>=20?p+'%':''}</span></div>`)}
+  el.innerHTML=`<div class="now"><div class="ico">${wxIcon(c.weather_code,day)}</div><div style="min-width:0"><div class="tl"><span class="t">${Math.round(c.temperature_2m)}°</span><span class="c">${esc(wxText(c.weather_code))}</span></div>
+    <div class="f">Feels like ${Math.round(c.apparent_temperature)}° · wind ${Math.round(c.wind_speed_10m)} m/s</div></div></div>
+    <div class="wear"><span class="e">${[...wear.e].filter(ch=>ch.trim()&&ch!=='️').length?wear.list.map(x=>`<span>${x}</span>`).join(''):''}</span><span>${esc(wear.s)}</span></div>
+    <div class="hrs">${hrs.join('')}</div>
+    ${rn.text?`<div class="rain"><span>${[71,73,75,77,85,86].includes(c.weather_code)?'🌨️':'🌂'}</span><span>${esc([71,73,75,77,85,86].includes(c.weather_code)?rn.text.replace('Raining','Snowing').replace('Rain','Snow'):rn.text)}</span></div>`:''}`;
+}
+async function introWeather(){
+  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}
+  const[lat,lon]=loc||[56.1567,10.2108],card=$('#wxCard');
+  $('#introDay').textContent=' · '+new Date().toLocaleDateString([], {weekday:'long'})+' '+hm(new Date());
+  try{renderWeather(card,await getWeather(lat,lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
+}
+function applyTheme(){
+  let light;if(st.theme==='light')light=true;else if(st.theme==='dark')light=false;
+  else{let loc=st.lat!=null?[st.lat,st.lon]:null;if(!loc){try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}}loc=loc||[56.1567,10.2108];light=sunPos(new Date(),loc[0],loc[1]).alt>-4}
+  document.body.classList.toggle('light',light);TH=light?TH_L:TH_D;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#edf0f3':'#0b0f14';
+}
+applyTheme();setInterval(applyTheme,120000);
+$('#saver').checked=!!st.saver;$('#saver').onchange=e=>{st.saver=e.target.checked;save();note(st.saver?'Battery saver on: smoother animation and some effects are reduced.':'Battery saver off.');if(camStarted)startCamera()};
+$('#theme').value=st.theme||'auto';$('#theme').onchange=e=>{st.theme=e.target.value;save();applyTheme()};
+introWeather();document.body.classList.toggle('sunon',!!st.on.sun);
+/* ---------- front page photo ---------- */
+async function introPhoto(){
+  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}
+  const api=lang=>`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages|description|coordinates&piprop=thumbnail|name&pithumbsize=1600`;
+  let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
+  const pick=pages=>{const c=[];pages.forEach((p,i)=>{const t=p.thumbnail;if(!t||t.width<900||t.width<t.height*1.2)return;
+      const ic=iconFor({k:'hist',name:p.title}),sc=(NOTABLE.has(ic)?2:0)+(/church|cathedral|museum|castle|tower|harbour|harbor|park|square|bridge|kirke|slot|museum|havn|beach|strand|forest|skov/i.test(p.description||'')?1:0)+1-(p.index||i)*.015;
+      c.push([sc,p])});
+    c.sort((a,b)=>b[0]-a[0]);let top=c.slice(0,10).map(x=>x[1]);if(top.length>1)top=top.filter(p=>p.title!==last);
+    return top.length?top[Math.floor(Math.random()*top.length)]:null};
+  let best=null,lang=WL(),near=false;
+  try{if(loc){const j=await(await fetch(`${api(lang)}&generator=geosearch&ggscoord=${loc[0]}%7C${loc[1]}&ggsradius=5000&ggslimit=40`,{signal:timeout(8000)})).json();
+      best=pick(Object.values(j.query?.pages||{}));near=!!best}}catch(e){}
+  if(!best){lang='en';try{const j=await(await fetch(`${api('en')}&titles=Aarhus_Cathedral|Aarhus|ARoS_Aarhus_Art_Museum|Den_Gamle_By|Marselisborg_Palace|Dokk1|Aarhus_Ø|Moesgaard_Museum|Aarhus_Theatre|Aarhus_City_Hall|Riis_Skov|The_Infinite_Bridge`,{signal:timeout(8000)})).json();best=pick(Object.values(j.query?.pages||{}))}catch(e){}}
+  if(!best)return;
+  const img=new Image();img.onload=()=>{
+    try{localStorage.setItem('clIntroLast',best.title)}catch(e){}
+    const ph=$('#introPh');if(!ph)return;ph.style.backgroundImage=`url(${JSON.stringify(best.thumbnail.source)})`;ph.classList.add('on');
+    let sub=best.description||'';if(loc){const d=dist(loc[0],loc[1],best.coordinates?.[0]?.lat??loc[0],best.coordinates?.[0]?.lon??loc[1]);if(best.coordinates)sub=`${sub?sub+' · ':''}${fmtD(d)}`}
+    $('#introWhere').textContent=near?'Near you':'Aarhus';
+    const cr=$('#introCredit');cr.textContent=`Photo: ${best.title} · `;const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='Wikimedia Commons';
+    a.href=best.pageimage?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(best.pageimage):`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(best.title)}`;cr.appendChild(a)};
+  img.src=best.thumbnail.source;
+}
+introPhoto();
+$('#go').addEventListener('click',async()=>{
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')note('Motion access declined. Drag to look around.')}}catch(e){}
+  $('#intro').remove();$('#rot').classList.add('live');
+  startOrientation();startCamera();startGeo();requestAnimationFrame(frame);
+  setTimeout(()=>{if(st.src==='compass'){let seen=false;try{seen=localStorage.getItem('clTip')}catch(e){}if(!seen){note('Tip: swipe sideways on the view to line tags up with buildings. Double-tap to reset.');try{localStorage.setItem('clTip','1')}catch(e){}}}
+  else if(st.src==='gyro')note('No compass on this device. Turning works, but swipe sideways to line one tag up with its building.');else if(!st.sensor)note(st.motion?'No direction sensor found, so drag to look around.':'No motion data. Check Settings → Safari → Motion & Orientation Access, then reload.')},4000);
+});
+

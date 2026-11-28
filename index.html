@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,shrink-to-fit=no">
 <meta name="theme-color" content="#0b0f14">
 <title>City Lens</title>
 <style>
@@ -10,8 +10,11 @@
    COLOUR: glass panels, red-orange for history, sky blue for skyline; TYPE: system UI; LAYOUT: compass top, toggles bottom */
 :root{--hist:#ff6a3d;--sky:#3cc8ff;--food:#ffc93c;--sun:#ffd25e;--tour:#9be27a;--wx:#8fd0ff;--night:#b9a6ff;--ink:#fff;--glass:rgba(10,14,20,.66);--line:rgba(255,255,255,.18)}
 *{box-sizing:border-box;margin:0;min-width:0}
-html,body{height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:manipulation;height:100%;background:#0b0f14;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 video,#fallback{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#cam{transform-origin:50% 50%;will-change:transform}
+#zoomBtn{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));min-width:48px;height:48px;padding:0 10px;border-radius:24px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;z-index:3;color:inherit}
+body.flat #zoomBtn{display:none}
 #fallback{display:none;--hy:50%;background:linear-gradient(#162a40 0,#3d5f80 calc(var(--hy) - 2px),#8fb0cc calc(var(--hy) - 1px),#1f2830 var(--hy),#0d1115 100%)}
 #tExp{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 82px);min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:0 14px 0 10px;display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer;z-index:2}
 #tExp svg{width:20px;height:20px}
@@ -224,6 +227,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
 <div id="guide" role="status" aria-live="polite"><div id="gArrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z"/></svg></div><div id="gText"><b>Finding a walking route…</b><span></span></div><button id="gStop" aria-label="Stop guidance">×</button></div>
 
 <div id="top"><canvas id="tape"></canvas><div id="status">Starting…</div></div>
+<button id="zoomBtn" aria-label="Camera zoom">1×</button>
 <div id="dock" role="toolbar" aria-label="Controls">
   <button id="tLayers" aria-expanded="false" aria-controls="layersS"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers<span class="dots" id="ldots"></span></button>
   <button class="tour" id="tTour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20c3 0 3-5 7-5s4 5 7 5M5 20a2 2 0 1 0 0-.01M19 4l-3 3 3 3M16 7h-4a4 4 0 0 0 0 8"/></svg>Tour</button>
@@ -277,7 +281,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <div class="row"><label for="theme">Appearance</label><select id="theme"><option value="auto">Automatic (day/night)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 26 · tour overview and swaps</p>
+  <p class="hint">Version 27 · camera zoom, fixed page size</p>
 </div>
 
 <div id="intro">
@@ -1414,7 +1418,8 @@ function build(){for(const el of layer.querySelectorAll('.lbl'))el.remove();for(
 /* ---------- render ---------- */
 // Pinhole focal length in CSS px, allowing for how object-fit:cover crops the camera image
 let camOk=false;
-function focal(W,H){
+function focal(W,H){return focal0(W,H)*(st.zoom||1)}
+function focal0(W,H){
   if(st.explore)return W/2/Math.tan(rad(35)); // 70° across while browsing
   const v=$('#cam'),vw=v.videoWidth,vh=v.videoHeight,t=Math.tan(rad(st.cfov/2));
   if(camOk&&vw&&vh){const s=Math.max(W/vw,H/vh);return Math.max(vw,vh)/2/t*s}
@@ -1509,9 +1514,24 @@ setInterval(()=>{
 
 /* ---------- touch: pan freely (Explore / no compass) or swipe to line tags up ---------- */
 let drag=null,lastTap=0;
+// pinch with two fingers to zoom the camera (1–6×); the 1× button jumps between 1×, 2× and 4×
+st.zoom=1;const zp=new Map();let pz=null;
+function setZoom(z){st.zoom=Math.max(1,Math.min(6,z));const v=$('#cam');v.style.transform=st.zoom>1.001?`scale(${st.zoom.toFixed(3)})`:'';
+  $('#zoomBtn').textContent=(st.zoom<9.95?(Math.round(st.zoom*10)/10).toString():Math.round(st.zoom))+'×'}
+layer.addEventListener('pointerdown',e=>{zp.set(e.pointerId,[e.clientX,e.clientY]);if(zp.size===2){const[a,b]=[...zp.values()];pz={d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1])),z:st.zoom};drag=null}},true);
+addEventListener('pointermove',e=>{if(!zp.has(e.pointerId))return;zp.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pz&&zp.size>=2){const[a,b]=[...zp.values()];setZoom(pz.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pz.d)}});
+const zEnd=e=>{zp.delete(e.pointerId);if(zp.size<2)pz=null};addEventListener('pointerup',zEnd);addEventListener('pointercancel',zEnd);
+// Safari's own page zoom (aA menu) makes everything smaller and persists per site; spot it and say how to fix it
+let zoomTold=false;function checkPageZoom(){const sw=Math.min(screen.width,screen.height),iw=Math.min(innerWidth,innerHeight);
+  if(!zoomTold&&sw&&iw>sw*1.08){zoomTold=true;setTimeout(()=>note('Everything looks smaller because Safari’s page zoom is below 100%. Tap aA in the address bar and choose 100%.'),1500)}}
+addEventListener('resize',checkPageZoom);setTimeout(checkPageZoom,2000);
+$('#zoomBtn').onclick=()=>{const P=[1,2,4],n=P.find(v=>v>st.zoom+.05)||1;setZoom(n)};
+for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 const free=()=>st.explore||!st.sensor;
 layer.addEventListener('pointerdown',e=>{
   if(e.target!==layer&&e.target.id!=='horizon')return;
+  if(zp.size>1)return;
   const now=performance.now();vel=0;
   if(now-lastTap<320&&!free()){st.off=0;off.value=0;showSet();save();note('Alignment reset');lastTap=0;return}
   lastTap=now;
@@ -1519,7 +1539,7 @@ layer.addEventListener('pointerdown',e=>{
   try{layer.setPointerCapture(e.pointerId)}catch(_){}
 });
 addEventListener('pointermove',e=>{
-  if(!drag)return;
+  if(!drag||pz)return;
   const k=2*(st.hf||30)/innerWidth,dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now();
   if(Math.abs(dx)>4||Math.abs(dy)>4)drag.moved=true;
   vel=Math.max(-150,Math.min(150,(e.clientX-drag.lx)*k/Math.max(16,now-drag.t)*1000));drag.lx=e.clientX;drag.t=now;

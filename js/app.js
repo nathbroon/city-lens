@@ -180,29 +180,45 @@ $('#saver').checked=!!st.saver;$('#saver').onchange=e=>{st.saver=e.target.checke
 $('#theme').value=st.theme||'auto';$('#theme').onchange=e=>{st.theme=e.target.value;save();applyTheme()};
 introWeather();document.body.classList.toggle('sunon',!!st.on.sun);
 /* ---------- front page photo ---------- */
+// front page photo: a notable landmark near you; tap the photo for another
+let introPool=[],introAt=0,introLang='en',introNear=false,introLoc=null,introBusy=false;
 async function introPhoto(){
-  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}
+  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}introLoc=loc;
   const api=lang=>`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages|description|coordinates&piprop=thumbnail|name&pithumbsize=1600`;
   let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
-  const pick=pages=>{const c=[];pages.forEach((p,i)=>{const t=p.thumbnail;if(!t||t.width<900||t.width<t.height*1.2)return;
+  // good landscape photos, best first, then shuffled within the top few so each visit differs
+  const rank=pages=>{const c=[];pages.forEach((p,i)=>{const t=p.thumbnail;if(!t||t.width<900||t.width<t.height*1.2)return;
       const ic=iconFor({k:'hist',name:p.title}),sc=(NOTABLE.has(ic)?2:0)+(/church|cathedral|museum|castle|tower|harbour|harbor|park|square|bridge|kirke|slot|museum|havn|beach|strand|forest|skov/i.test(p.description||'')?1:0)+1-(p.index||i)*.015;
       c.push([sc,p])});
-    c.sort((a,b)=>b[0]-a[0]);let top=c.slice(0,10).map(x=>x[1]);if(top.length>1)top=top.filter(p=>p.title!==last);
-    return top.length?top[Math.floor(Math.random()*top.length)]:null};
-  let best=null,lang=WL(),near=false;
+    c.sort((a,b)=>b[0]-a[0]);const top=c.slice(0,14).map(x=>x[1]);
+    for(let i=top.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[top[i],top[j]]=[top[j],top[i]]}
+    return top};
+  let lang=WL();
   try{if(loc){const j=await(await fetch(`${api(lang)}&generator=geosearch&ggscoord=${loc[0]}%7C${loc[1]}&ggsradius=5000&ggslimit=40`,{signal:timeout(8000)})).json();
-      best=pick(Object.values(j.query?.pages||{}));near=!!best}}catch(e){}
-  if(!best){lang='en';try{const j=await(await fetch(`${api('en')}&titles=Aarhus_Cathedral|Aarhus|ARoS_Aarhus_Art_Museum|Den_Gamle_By|Marselisborg_Palace|Dokk1|Aarhus_Ø|Moesgaard_Museum|Aarhus_Theatre|Aarhus_City_Hall|Riis_Skov|The_Infinite_Bridge`,{signal:timeout(8000)})).json();best=pick(Object.values(j.query?.pages||{}))}catch(e){}}
-  if(!best)return;
-  const img=new Image();img.onload=()=>{
-    try{localStorage.setItem('clIntroLast',best.title)}catch(e){}
-    const ph=$('#introPh');if(!ph)return;ph.style.backgroundImage=`url(${JSON.stringify(best.thumbnail.source)})`;ph.classList.add('on');
-    let sub=best.description||'';if(loc){const d=dist(loc[0],loc[1],best.coordinates?.[0]?.lat??loc[0],best.coordinates?.[0]?.lon??loc[1]);if(best.coordinates)sub=`${sub?sub+' · ':''}${fmtD(d)}`}
-    $('#introWhere').textContent=near?'Near you':'Aarhus';
-    const cr=$('#introCredit');cr.textContent=`Photo: ${best.title} · `;const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='Wikimedia Commons';
-    a.href=best.pageimage?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(best.pageimage):`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(best.title)}`;cr.appendChild(a)};
+      introPool=rank(Object.values(j.query?.pages||{}));introNear=introPool.length>0;introLang=lang}}catch(e){}
+  if(introPool.length<3){try{const j=await(await fetch(`${api('en')}&titles=Aarhus_Cathedral|Aarhus|ARoS_Aarhus_Art_Museum|Den_Gamle_By|Marselisborg_Palace|Dokk1|Aarhus_Ø|Moesgaard_Museum|Aarhus_Theatre|Aarhus_City_Hall|Riis_Skov|The_Infinite_Bridge`,{signal:timeout(8000)})).json();
+      const more=rank(Object.values(j.query?.pages||{})).filter(p=>!introPool.some(q=>q.title===p.title));if(!introPool.length){introLang='en';introNear=false}introPool=introPool.concat(more)}catch(e){}}
+  if(!introPool.length)return;
+  if(introPool.length>1&&introPool[0].title===last)introPool.push(introPool.shift());   // never the same photo twice in a row
+  introAt=0;showIntro(introPool[0],true);
+}
+function showIntro(best,first){
+  const ph=$('#introPh');if(!ph)return;introBusy=true;
+  const img=new Image();
+  img.onload=()=>{
+    const swap=()=>{
+      try{localStorage.setItem('clIntroLast',best.title)}catch(e){}
+      ph.style.backgroundImage=`url(${JSON.stringify(best.thumbnail.source)})`;ph.classList.add('on');
+      $('#introWhere').textContent=introNear?'Near you':'Aarhus';
+      const cr=$('#introCredit');cr.textContent=`Photo: ${best.title} · `;const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='Wikimedia Commons';
+      a.href=best.pageimage?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(best.pageimage):`https://${introLang}.wikipedia.org/wiki/${encodeURIComponent(best.title)}`;
+      cr.appendChild(a);if(introPool.length>1)cr.append(' · tap the photo for another');introBusy=false};
+    if(first)swap();else{ph.classList.add('quick');ph.classList.remove('on');setTimeout(swap,380)}};
+  img.onerror=()=>{introBusy=false;if(!first)nextIntro()};
   img.src=best.thumbnail.source;
 }
+function nextIntro(){if(introBusy||introPool.length<2)return;introAt=(introAt+1)%introPool.length;showIntro(introPool[introAt],false)}
+$('#intro').addEventListener('click',e=>{if(e.target.closest('#wxCard,#go,a,button'))return;nextIntro()});
 introPhoto();
 $('#go').addEventListener('click',async()=>{
   try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){

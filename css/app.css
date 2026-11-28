@@ -183,6 +183,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(120% 70% at 70% 20%,#1d3a55 0,#0b0f14 70%)}
 #introPh{position:absolute;inset:-5%;background-size:cover;background-position:center 35%;opacity:0;transition:opacity 1.4s ease;animation:kb 30s ease-in-out infinite alternate}
 #introPh.on{opacity:1}
+#introPh.quick{transition:opacity .38s ease}
+#intro{cursor:pointer}#intro .wxc,#intro #go{cursor:default}#intro #go{cursor:pointer}
 @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
 #introShade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,15,20,.6) 0,rgba(11,15,20,0) 20%,rgba(11,15,20,.05) 42%,rgba(11,15,20,.86) 70%,#0b0f14 100%)}
 #introBody{position:relative;width:100%;max-width:560px;margin:0 auto;padding:24px 24px calc(26px + env(safe-area-inset-bottom))}

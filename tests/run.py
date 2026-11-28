@@ -71,7 +71,9 @@ def respond(url, post):
     if 'prop=langlinks' in url and 'titles=' in url: return j({"query": {"pages": {"1": {"title": "Aarhus Domkirke", "langlinks": [{"lang": "en", "*": "Aarhus Cathedral"}]}}}})
     if 'wikipedia.org' in url:
         if '/page/summary/' in url: return j({"extract": "A large cathedral from the 1300s. It is the longest church in Denmark."})
-        if 'pageimages' in url: return j({"query": {"pages": {}}})
+        if 'pageimages' in url: return j({"query": {"pages": {str(i): {"pageid": i, "index": i, "title": t, "description": "Landmark in Aarhus", "pageimage": "x.jpg",
+            "coordinates": [{"lat": LAT + .001 * i, "lon": LON}], "thumbnail": {"source": f"https://upload.wikimedia.org/intro/{i}/1600px-a.jpg", "width": 1600, "height": 1000}}
+            for i, t in enumerate(["Aarhus Cathedral", "Den Gamle By", "Dokk1", "Marselisborg Palace"])}}})
         return j(WIKI_EN)
     if 'overpass' in url or 'interpreter' in url:
         if 'restaurant' in data: return j(FOOD)
@@ -132,6 +134,14 @@ async def main():
         p = await page(b)
         card = await p.inner_text('#wxCard')
         check('4°' in card and 'Now' in card, 'weather card shows the temperature and next hours')
+        photo = lambda: p.evaluate("document.querySelector('#introCredit').textContent")
+        first = await photo()
+        check('Photo:' in first and 'tap the photo' in first, 'front page shows a local photo with a tap hint')
+        await p.mouse.click(195, 200); await p.wait_for_timeout(900)
+        second = await photo()
+        check(second != first and 'Photo:' in second, 'tapping the photo shows another one')
+        await p.click('#wxCard'); await p.wait_for_timeout(700)
+        check(await photo() == second, 'tapping the weather card leaves the photo alone')
         await p.click('#go'); await p.wait_for_timeout(2500)
         check(await p.evaluate("!!document.querySelector('#cam').srcObject"), 'camera starts')
 

@@ -47,8 +47,15 @@ body.nav #sunInfo{top:calc(env(safe-area-inset-top) + 304px)}
 
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg .chip[aria-pressed=true]{background:var(--tour);border-color:var(--tour);color:#0f1a0a}
 .row input[type=checkbox]{width:24px;height:24px;accent-color:var(--tour)}
+#tMapBox{position:relative;height:230px;border-radius:16px;overflow:hidden;margin:14px 0 6px;border:1px solid var(--line);background:#0f151c}body.light #tMapBox{background:#edf0f3}
+#tMap{width:100%;height:100%;display:block}
+#tList .acts{display:flex;gap:4px}
+#tList .acts button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
+#tList .acts button svg{width:17px;height:17px}#tList .acts button:disabled{opacity:.3;cursor:default}
+#tList li.food::before{background:var(--food)}
+#tList li.flash{animation:flash .6s ease}@keyframes flash{from{background:rgba(155,226,122,.25)}to{background:transparent}}
 #tList{padding-left:0;list-style:none;margin:12px 0 6px;counter-reset:n}
-#tList li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+#tList li{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 #tList li::before{counter-increment:n;content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--tour);color:#0f1a0a;display:grid;place-items:center;font-weight:700;font-size:13px}
 #tList b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tList span{font-size:12.5px;opacity:.75}
 #tList em{font-style:normal;font-size:12.5px;opacity:.75;white-space:nowrap}
@@ -249,11 +256,11 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <h2>Walking tour</h2>
   <div class="row"><label>Length</label><div class="seg" id="tLen"><button class="chip" data-v="20">20 min</button><button class="chip" data-v="45">45 min</button><button class="chip" data-v="90">90 min</button></div></div>
   <div class="row"><label>Theme</label><div class="seg" id="tTheme"><button class="chip" data-v="mix">Mixed</button><button class="chip" data-v="landmarks">Landmarks</button></div></div>
-  <div class="row"><label for="tCafe">Coffee stop on the way</label><input type="checkbox" id="tCafe"></div>
+  <div class="row"><label for="tCafe">Drink stop on the way <span style="font-weight:400;opacity:.7">(café, bar or pub)</span></label><input type="checkbox" id="tCafe"></div>
   <div class="row"><label for="tLoop">Finish where I started</label><input type="checkbox" id="tLoop" checked></div>
   <div class="row"><label for="tVoice">Read each stop aloud</label><input type="checkbox" id="tVoice" checked></div>
   <div class="gos" style="margin-top:14px"><button class="go" id="tMake">Plan my tour</button><button class="go" id="tStart" hidden>Start tour</button></div>
-  <ol id="tList"></ol><p class="hint" id="tSum"></p>
+  <div id="tMapBox" hidden><canvas id="tMap" aria-label="Overview map of the tour"></canvas></div><p class="hint" id="tSum"></p><ol id="tList"></ol>
 </div>
 <div class="sheet tour" id="stopS" role="dialog" aria-label="Tour stop"><button class="close" data-close aria-label="Close">×</button><div id="stopBody"></div></div>
 <div id="credit">© OpenStreetMap contributors · Wikipedia</div>
@@ -270,7 +277,7 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
   <div class="row"><label for="theme">Appearance</label><select id="theme"><option value="auto">Automatic (day/night)</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <div class="row"><label for="lang">Wikipedia</label><select id="lang"><option value="en">English</option><option value="da">Dansk</option><option value="no">Norsk</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
   <p class="hint">If tags sit to one side of the real buildings, swipe sideways on the view (or use compass correction here) to line one up; the rest will follow. Double-tap the view to reset. Wave the phone in a figure of eight to recalibrate the compass. Camera field of view is measured along the long edge of the camera image; 65° suits most phones' main camera. If labels near the screen edge drift outward or inward, nudge it.</p>
-  <p class="hint">Version 25 · layers dock</p>
+  <p class="hint">Version 26 · tour overview and swaps</p>
 </div>
 
 <div id="intro">
@@ -1008,25 +1015,82 @@ function planTour(){
   if($('#tCafe').checked&&stops.length>=2){
     const k=Math.ceil(stops.length/2),a=stops[k-1],b=stops[k]||{lat:st.lat,lon:st.lon};
     let best=null,bc=Infinity;
-    for(const f of st.items){if(f.k!=='food'||f.cat!=='coffee')continue;const os=openState(f.oh);if(os&&!os.open)continue;
+    for(const f of st.items){if(f.k!=='food'||!(f.cat==='coffee'||f.cat==='drink'))continue;const os=openState(f.oh);if(os&&!os.open)continue;
       const c=dist(a.lat,a.lon,f.lat,f.lon)+dist(f.lat,f.lon,b.lat,b.lon)-dist(a.lat,a.lon,b.lat,b.lon);if(c<bc){bc=c;best=f}}
     if(best&&bc<600)stops.splice(k,0,best);
   }
   return{stops:stops.map(clean),loop,start:{lat:st.lat,lon:st.lon}};
 }
-$('#tMake').onclick=async()=>{
-  plan=planTour();const list=$('#tList'),sum=$('#tSum');list.innerHTML='';
-  if(!plan||!plan.stops.length){sum.textContent='Not enough places nearby for that tour yet. Wait for places to load, or try another theme or a longer tour.';$('#tStart').hidden=true;return}
-  let prev=plan.start;
-  for(const x of plan.stops){const li=document.createElement('li');li.innerHTML='<div><b></b><span></span></div><em></em>';
-    li.querySelector('b').textContent=x.name;li.querySelector('span').textContent=x.k==='food'?`${x.kind} stop`:x.k==='sky'?x.kind:'History';
-    li.querySelector('em').textContent=fmtD(dist(prev.lat,prev.lon,x.lat,x.lon));list.appendChild(li);prev=x}
-  sum.textContent='Working out the walking route…';$('#tStart').hidden=false;
+// ---- the planned tour: overview map, swap any stop, move the drink stop
+const ICO_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>';
+const ICO_UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>';
+const ICO_DN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>';
+const tourInterest=i=>i.k==='sky'?1.6+(i.known?.3:0):i.k==='food'?1:NOTABLE.has(iconFor(i))?1.8:iconFor(i)==='street'?.6:1;
+function tourPool(x){
+  if(x.k==='food')return st.items.filter(f=>f.k==='food'&&(f.cat==='coffee'||f.cat==='drink')&&!(openState(f.oh)&&!openState(f.oh).open));
+  return st.items.filter(i=>tcfg.theme==='landmarks'?(i.k==='sky'||(i.k==='hist'&&NOTABLE.has(iconFor(i)))):(i.k==='hist'||i.k==='sky'));
+}
+// replace stop i with the alternative that adds the least walking, without dropping much in interest
+function swapStop(i){
+  const x=plan.stops[i],prev=i?plan.stops[i-1]:plan.start,next=plan.stops[i+1]||(plan.loop?plan.start:null);
+  plan.tried=plan.tried||{};const tried=plan.tried[i]=plan.tried[i]||new Set([x.id]);
+  const base=dist(prev.lat,prev.lon,x.lat,x.lon)+(next?dist(x.lat,x.lon,next.lat,next.lon):0),ix=tourInterest(x);
+  let best=null,bc=Infinity;
+  for(const c of tourPool(x)){
+    if(tried.has(c.id)||plan.stops.some(s=>s.id===c.id||dist(s.lat,s.lon,c.lat,c.lon)<50))continue;
+    const add=dist(prev.lat,prev.lon,c.lat,c.lon)+(next?dist(c.lat,c.lon,next.lat,next.lon):0)-base;
+    const cost=add+Math.max(0,ix-tourInterest(c))*250;if(cost<bc){bc=cost;best=c}
+  }
+  if(!best||bc>900){note(tried.size>1?'No more nearby alternatives for that stop. Starting the list again.':'No good alternative nearby for that stop.');if(tried.size>1)plan.tried[i]=new Set([x.id]);return}
+  tried.add(best.id);plan.stops[i]=clean(best);renderPlan(i);
+}
+function moveStop(i,d){const j=i+d;if(j<0||j>=plan.stops.length)return;[plan.stops[i],plan.stops[j]]=[plan.stops[j],plan.stops[i]];if(plan.tried){const t=plan.tried[i];plan.tried[i]=plan.tried[j];plan.tried[j]=t}renderPlan(j)}
+let routeSeq=0;
+async function routePlan(){
+  const my=++routeSeq,sum=$('#tSum');sum.textContent='Working out the walking route…';
   try{const pts=[plan.start,...plan.stops,...(plan.loop?[plan.start]:[])].slice(0,25).map(p=>`${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
-    const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${pts}?overview=false`,{signal:timeout(15000)})).json();
-    const r=j.routes[0],walk=Math.round(r.duration/60),stopsMin=plan.stops.length*4;
-    sum.textContent=`${fmtD(r.distance)} on foot · about ${walk} min walking plus ${stopsMin} min at stops${plan.loop?', back to where you started':''}.`}
-  catch(e){sum.textContent=`Roughly ${tcfg.len} minutes including stops.`}
+    const j=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${pts}?overview=full&geometries=geojson`,{signal:timeout(15000)})).json();
+    if(my!==routeSeq)return;const r=j.routes[0];plan.geom=r.geometry.coordinates;
+    sum.textContent=`${fmtD(r.distance)} on foot · about ${Math.round(r.duration/60)} min walking plus ${plan.stops.length*4} min at stops${plan.loop?', back to where you started':''}.`}
+  catch(e){if(my!==routeSeq)return;plan.geom=null;let m=0,p=plan.start;for(const x of[...plan.stops,...(plan.loop?[plan.start]:[])]){m+=dist(p.lat,p.lon,x.lat,x.lon)*1.3;p=x}
+    sum.textContent=`About ${fmtD(m)} on foot (estimate) plus ${plan.stops.length*4} min at stops.`}
+  drawTourMap();
+}
+function renderPlan(flash){
+  const list=$('#tList');list.innerHTML='';let prev=plan.start;
+  plan.stops.forEach((x,i)=>{const li=document.createElement('li');li.className=x.k==='food'?'food':'';if(i===flash)li.classList.add('flash');
+    li.innerHTML='<div><b></b><span></span></div><em></em><div class="acts"></div>';
+    li.querySelector('b').textContent=x.name;li.querySelector('span').textContent=x.k==='food'?`Drink stop · ${x.kind}`:x.k==='sky'?x.kind:'History';
+    li.querySelector('em').textContent=fmtD(dist(prev.lat,prev.lon,x.lat,x.lon));
+    const acts=li.querySelector('.acts'),btn=(ic,lab,fn,dis)=>{const b=document.createElement('button');b.type='button';b.innerHTML=ic;b.setAttribute('aria-label',lab);b.title=lab;b.disabled=!!dis;b.onclick=fn;acts.appendChild(b)};
+    if(x.k==='food'){btn(ICO_UP,'Move the drink stop earlier',()=>moveStop(i,-1),i===0);btn(ICO_DN,'Move the drink stop later',()=>moveStop(i,1),i===plan.stops.length-1)}
+    btn(ICO_SWAP,`Swap ${x.name} for something nearby`,()=>swapStop(i));
+    list.appendChild(li);prev=x});
+  $('#tMapBox').hidden=false;drawTourMap();routePlan();
+}
+function drawTourMap(){
+  if(!plan)return;const cv=$('#tMap'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=TH.mapbg;c.fillRect(0,0,W,H);
+  const pts=[plan.start,...plan.stops];let s0=Infinity,n0=-Infinity,w0=Infinity,e0=-Infinity;
+  for(const p of pts.concat((plan.geom||[]).map(g=>({lat:g[1],lon:g[0]})))){s0=Math.min(s0,p.lat);n0=Math.max(n0,p.lat);w0=Math.min(w0,p.lon);e0=Math.max(e0,p.lon)}
+  const lat0=(s0+n0)/2,lon0=(w0+e0)/2,kx=111320*Math.cos(rad(lat0)),sc=Math.min((W-50)/Math.max(80,(e0-w0)*kx),(H-50)/Math.max(80,(n0-s0)*111320));
+  const X=lon=>W/2+(lon-lon0)*kx*sc,Y=lat=>H/2-(lat-lat0)*111320*sc;
+  const pad=20/sc/111320;drawTiles(c,(la,lo)=>[X(lo),Y(la)],[s0-pad,w0-pad*2,n0+pad,e0+pad*2],TH.light?MINIBIG_L:MINIBIG);
+  c.lineCap='round';c.lineJoin='round';
+  const path=plan.geom?plan.geom.map(g=>[X(g[0]),Y(g[1])]):[...pts,...(plan.loop?[plan.start]:[])].map(p=>[X(p.lon),Y(p.lat)]);
+  c.beginPath();path.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=TH.casing;c.lineWidth=8;c.stroke();c.strokeStyle=TH.route;c.lineWidth=4;if(!plan.geom)c.setLineDash([6,6]);c.stroke();c.setLineDash([]);
+  // start
+  c.beginPath();c.arc(X(plan.start.lon),Y(plan.start.lat),7,0,7);c.fillStyle='#3d8bff';c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+  // numbered stops
+  plan.stops.forEach((x,i)=>{const sx=X(x.lon),sy=Y(x.lat);c.beginPath();c.arc(sx,sy,11,0,7);c.fillStyle=x.k==='food'?getComputedStyle(document.documentElement).getPropertyValue('--food'):'#9be27a';c.fill();
+    c.lineWidth=2;c.strokeStyle=TH.light?'#fff':'#0b1118';c.stroke();c.fillStyle='#0f1a0a';c.font='700 11.5px system-ui';c.textAlign='center';c.fillText(i+1,sx,sy+4)});
+}
+setInterval(()=>{if(plan&&$('#tourS').classList.contains('open'))drawTourMap()},700); // tiles arrive in the background
+$('#tMake').onclick=()=>{
+  plan=planTour();const sum=$('#tSum');
+  if(!plan||!plan.stops.length){$('#tList').innerHTML='';$('#tMapBox').hidden=true;sum.textContent='Not enough places nearby for that tour yet. Wait for places to load, or try another theme or a longer tour.';$('#tStart').hidden=true;return}
+  plan.tried={};$('#tStart').hidden=false;$('#tMake').textContent='Plan again';renderPlan();
 };
 $('#tStart').onclick=()=>{
   if(!plan)return;tour={...plan,i:0,active:true,voice:$('#tVoice').checked,home:false};

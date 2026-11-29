@@ -43,7 +43,7 @@ function focal0(W,H){
   return Math.max(W,H)/2/t;
 }
 const fb=$('#fallback');let vel=0;
-let lastT=performance.now(),maxY=innerHeight-200;
+let lastT=performance.now(),maxY=appH()-200;
 const tape=$('#tape'),tc=tape.getContext('2d');
 let lastDraw=0,lastPoke=0,busyUntil=0;const poke=()=>{lastPoke=performance.now()};
 for(const t of['pointerdown','pointermove','wheel','keydown'])addEventListener(t,poke,{passive:true});
@@ -65,7 +65,7 @@ function frame(){
   if(!isFinite(st.elev))st.elev=0;
   if(st.elevRaw!=null&&!st.explore){const de=st.elevRaw-st.elev,tau=Math.abs(de)<1.5?.5:.15;st.elev+=de*(1-Math.exp(-dt/tau))}
   const glide=1-Math.exp(-dt/.14),fadeK=1-Math.exp(-dt/.11);
-  const W=innerWidth,H=innerHeight,f=focal(W,H),hf=deg(Math.atan(W/2/f));st.hf=hf;
+  const W=innerWidth,H=appH(),f=focal(W,H),hf=deg(Math.atan(W/2/f));st.hf=hf;
   const px=d=>W/2+f*Math.tan(rad(d)), py=e=>H/2-f*Math.tan(rad(Math.max(-80,Math.min(80,e-st.elev))));
   const hy=py(0);
   $('#horizon').style.transform=`translateY(${hy}px)`;

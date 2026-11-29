@@ -6,6 +6,22 @@ const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
 const norm=d=>((d%360)+540)%360-180;
 const EYE=1.6;
 
+// Full screen height. In an iPhone home-screen web app Safari can report a page that is shorter
+// than the screen (it subtracts the status bar again), which leaves an empty band at the bottom.
+// We measure that band and let the CSS stretch over it (see --gap in app.css).
+const IOS_APP=navigator.standalone===true;
+let GAP=0;
+function appH(){return innerHeight+GAP}
+function fitScreen(){
+  let g=0;
+  if(IOS_APP){const port=innerHeight>=innerWidth,full=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+    g=Math.round(full-innerHeight);if(!(g>0&&g<160))g=0}
+  if(g!==GAP){GAP=g;document.documentElement.style.setProperty('--gap',g+'px')}
+}
+fitScreen();
+['resize','orientationchange','pageshow'].forEach(e=>addEventListener(e,()=>{fitScreen();setTimeout(fitScreen,350)}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fitScreen,200)});
+
 const st={lat:null,lon:null,acc:null,heading:0,hRaw:null,elev:0,sensor:false,src:'',demo:false,
   items:[],last:null,
   saver:false,theme:'auto',on:{hist:true,sky:true,food:false,sun:false,wx:false,night:false,spot:false},distMin:false,cfov:65,off:0,hr:2,sr:8,fr:.5,ff:'all',openNow:false,lang:'auto'};

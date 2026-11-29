@@ -98,12 +98,14 @@ def check(cond, what):
     if not cond: FAILS.append(what)
 
 
-async def page(browser, night=False, touch=False):
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844}, geolocation={'latitude': LAT, 'longitude': LON},
+async def page(browser, night=False, touch=False, ios_app=False):
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 790 if ios_app else 844}, screen={'width': 390, 'height': 844}, geolocation={'latitude': LAT, 'longitude': LON},
                                     permissions=['geolocation', 'camera', 'clipboard-read', 'clipboard-write'], has_touch=touch)
     if night:  # pretend it is 22:00 in Aarhus
         t = int(datetime.datetime(2026, 11, 28, 21, 0, tzinfo=datetime.timezone.utc).timestamp() * 1000)
         await ctx.add_init_script(f"(()=>{{const off={t}-Date.now(),D=Date;function F(...a){{return a.length?new D(...a):new D(D.now()+off)}}F.prototype=D.prototype;F.now=()=>D.now()+off;F.UTC=D.UTC;F.parse=D.parse;window.Date=F}})()")
+    if ios_app:  # iPhone home-screen web app where Safari makes the page 54px shorter than the screen
+        await ctx.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
     p = await ctx.new_page(); p.errors = []
     p.on('pageerror', lambda e: p.errors.append(str(e)))
     async def route(r):
@@ -145,6 +147,21 @@ async def main():
         check('Nathan Brown, Croftware' in await p.inner_text('#intro'), 'copyright on the front page')
         await p.click('#go'); await p.wait_for_timeout(2500)
         check(await p.evaluate("!!document.querySelector('#cam').srcObject"), 'camera starts')
+
+        print('Home-screen app on iPhone')
+        q = await page(b, ios_app=True)
+        await q.click('#go'); await q.wait_for_timeout(2500)
+        r = await q.evaluate("['#cam','#layer','#rc'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().bottom))")
+        check(r == [844, 844, 844], f'camera view fills the whole screen when the page is shorter ({r})')
+        d = await q.evaluate("Math.round(document.querySelector('#dock').getBoundingClientRect().bottom)")
+        check(d == 832, f'bottom bar sits at the bottom of the screen ({d})')
+        check(not q.errors, 'no script errors in the home-screen app')
+        await q.context.close()
+        q = await page(b)
+        await q.click('#go'); await q.wait_for_timeout(1500)
+        r = await q.evaluate("[Math.round(document.querySelector('#cam').getBoundingClientRect().bottom),Math.round(document.querySelector('#dock').getBoundingClientRect().bottom)]")
+        check(r == [844, 832], f'normal browser layout unchanged ({r})')
+        await q.context.close()
 
         print('Publishing assets')
         assets = ['manifest.webmanifest', 'favicon.ico', 'icons/favicon.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

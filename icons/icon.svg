@@ -1,22 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14365a"/><stop offset=".62" stop-color="#0d2338"/><stop offset="1" stop-color="#0a1622"/></linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fdcff" stop-opacity=".28"/><stop offset="1" stop-color="#3cc8ff" stop-opacity=".06"/></linearGradient>
-    <clipPath id="lens"><circle cx="256" cy="262" r="148"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15406a"/><stop offset="1" stop-color="#0a1a2b"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe6ff"/><stop offset="1" stop-color="#2f8fd0"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ad6ff"/><stop offset="1" stop-color="#1c95cf"/></linearGradient>
+    <clipPath id="lens"><circle cx="222" cy="222" r="112"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <!-- skyline seen through the lens -->
-  <g clip-path="url(#lens)">
-    <rect x="100" y="110" width="312" height="310" fill="url(#glass)"/>
-    <path d="M100 330h40v-36h26v-50h24v50h18v-70l14-62 14 62v70h20v-34h30v-58h22v58h18v-24h28v40h58v120H100z" fill="#0a1a2a"/>
-    <path d="M100 330h40v-36h26v-50h24v50h18v-70l14-62 14 62v70h20v-34h30v-58h22v58h18v-24h28v40h58" fill="none" stroke="#3cc8ff" stroke-width="5" stroke-linejoin="round" opacity=".9"/>
+  <rect id="tile" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g id="art" transform="translate(256 256) scale(.92) translate(-262 -262)">
+    <!-- handle (drawn first so the rim sits on top) -->
+    <line x1="318" y1="318" x2="418" y2="418" stroke="#0b2238" stroke-width="66" stroke-linecap="round"/>
+    <line x1="318" y1="318" x2="418" y2="418" stroke="url(#metal)" stroke-width="52" stroke-linecap="round"/>
+    <line x1="306" y1="306" x2="338" y2="338" stroke="#127bb0" stroke-width="62" stroke-linecap="butt"/>
+    <!-- the city inside the lens -->
+    <g clip-path="url(#lens)">
+      <rect x="100" y="100" width="244" height="244" fill="url(#sky)"/>
+      <circle cx="270" cy="168" r="24" fill="#ffe08a"/>
+      <g fill="#2a6ea6">
+        <rect x="106" y="198" width="36" height="160"/><rect x="146" y="168" width="40" height="190"/>
+        <rect x="236" y="186" width="30" height="172"/><rect x="270" y="150" width="38" height="208"/><rect x="312" y="206" width="40" height="152"/>
+      </g>
+      <g fill="#0d2b47">
+        <rect x="98" y="248" width="48" height="110"/><rect x="150" y="226" width="38" height="132"/>
+        <path d="M194 358V212l18-58 18 58v146z"/>
+        <rect x="236" y="238" width="44" height="120"/><rect x="284" y="216" width="36" height="142"/><rect x="324" y="252" width="40" height="106"/>
+      </g>
+    </g>
+    <!-- rim -->
+    <circle cx="222" cy="222" r="126" fill="none" stroke="#0b2238" stroke-width="40"/>
+    <circle cx="222" cy="222" r="126" fill="none" stroke="url(#metal)" stroke-width="28"/>
+    <path d="M150 168a86 86 0 0 1 52-46" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
   </g>
-  <!-- lens ring -->
-  <circle cx="256" cy="262" r="148" fill="none" stroke="#3cc8ff" stroke-width="22"/>
-  <circle cx="256" cy="262" r="148" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="3"/>
-  <!-- a tag floating over the spire -->
-  <line x1="236" y1="168" x2="236" y2="140" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
-  <rect x="176" y="96" width="186" height="50" rx="25" fill="#ffffff"/>
-  <circle cx="202" cy="121" r="13" fill="#ff6a3d"/>
-  <rect x="224" y="113" width="112" height="16" rx="8" fill="#0d2338" opacity=".85"/>
 </svg>

@@ -5,7 +5,7 @@ photo spots, transport, sun, weather and the night sky — with walking guidance
 
 Live: https://nathbroon.github.io/city-lens/
 
-© 2026 Nathan Brown, Croftware. All rights reserved — see [LICENSE](LICENSE). Privacy: [privacy.html](privacy.html).
+© 2026 Nathan Brown, Croftware. All rights reserved — see [LICENSE](LICENSE). Contact: nathan@croftware.com. Privacy: [privacy.html](privacy.html).
 
 ## Layout
 

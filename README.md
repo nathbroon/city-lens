@@ -3,7 +3,7 @@
 A phone web app that labels the world through your camera: history, skyline landmarks, food and drink,
 photo spots, transport, sun, weather and the night sky — with walking guidance, tours and a flat-phone map.
 
-Live: https://nathbroon.github.io/city-lens/
+Live: https://city-lens.croftware.com/ (also reachable at https://nathbroon.github.io/city-lens/, which redirects)
 
 © 2026 Nathan Brown, Croftware. All rights reserved — see [LICENSE](LICENSE). Contact: nathan@croftware.com. Privacy: [privacy.html](privacy.html).
 
@@ -47,14 +47,12 @@ Wikimedia Commons, Open-Meteo, wheretheiss.at, and Rejseplanen (with your own ke
 
 GitHub Pages serves the `main` branch from the repository root (Settings → Pages → Deploy from a branch → `main` / root).
 
-### Moving to city-lens.croftware.com
+### Custom domain: city-lens.croftware.com
 
-1. In GoDaddy DNS for croftware.com, add a **CNAME** record: name `city-lens`, value `nathbroon.github.io`.
-2. Add a file named `CNAME` to the repository root containing `city-lens.croftware.com`
-   (or enter it under Settings → Pages → Custom domain, which creates the file).
-3. When GitHub shows the certificate is ready, tick **Enforce HTTPS**.
-4. Replace `https://nathbroon.github.io/city-lens/` with `https://city-lens.croftware.com/` in `index.html`
-   (canonical link, `og:url`, `og:image`, `twitter:image` and the structured data).
+- GoDaddy DNS for croftware.com has a **CNAME** record: name `city-lens`, value `nathbroon.github.io`.
+- The `CNAME` file in the repository root contains `city-lens.croftware.com`.
+- Under Settings → Pages, **Enforce HTTPS** should be ticked once the certificate is ready.
+- `index.html` uses `https://city-lens.croftware.com/` for the canonical link, `og:url`, `og:image`, `twitter:image` and the structured data.
 
 The old address keeps working: GitHub redirects it to the custom domain.
 Note that saved places, settings and offline areas are stored per web address, so they don't carry over.

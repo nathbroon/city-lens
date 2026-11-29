@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14365a"/><stop offset=".62" stop-color="#0d2338"/><stop offset="1" stop-color="#0a1622"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fdcff" stop-opacity=".28"/><stop offset="1" stop-color="#3cc8ff" stop-opacity=".06"/></linearGradient>
+    <clipPath id="lens"><circle cx="256" cy="262" r="148"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(.78) translate(-256 -256)">
+  <!-- skyline seen through the lens -->
+  <g clip-path="url(#lens)">
+    <rect x="100" y="110" width="312" height="310" fill="url(#glass)"/>
+    <path d="M100 330h40v-36h26v-50h24v50h18v-70l14-62 14 62v70h20v-34h30v-58h22v58h18v-24h28v40h58v120H100z" fill="#0a1a2a"/>
+    <path d="M100 330h40v-36h26v-50h24v50h18v-70l14-62 14 62v70h20v-34h30v-58h22v58h18v-24h28v40h58" fill="none" stroke="#3cc8ff" stroke-width="5" stroke-linejoin="round" opacity=".9"/>
+  </g>
+  <!-- lens ring -->
+  <circle cx="256" cy="262" r="148" fill="none" stroke="#3cc8ff" stroke-width="22"/>
+  <circle cx="256" cy="262" r="148" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="3"/>
+  <!-- a tag floating over the spire -->
+  <line x1="236" y1="168" x2="236" y2="140" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <rect x="176" y="96" width="186" height="50" rx="25" fill="#ffffff"/>
+  <circle cx="202" cy="121" r="13" fill="#ff6a3d"/>
+  <rect x="224" y="113" width="112" height="16" rx="8" fill="#0d2338" opacity=".85"/>
+</g>
+</svg>

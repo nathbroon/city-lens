@@ -209,6 +209,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .wxc .rain{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;opacity:.9}.wxc .rain span:first-child{width:20px;text-align:center;flex:none}
 .wxc .load{font-size:14px;opacity:.75;padding:6px 0}
 #intro small{display:block;margin-top:12px;opacity:.65;font-size:13px}
+#settings .about{display:flex;gap:12px;align-items:center;margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line)}#settings .about img{width:44px;height:44px;float:none;margin:0;border-radius:10px;flex:none}#settings .about b{display:block;font-size:16px}#settings .about span{display:block;font-size:13px;opacity:.78}
 #intro .pc{font-size:11px;opacity:.5;margin-top:6px}#intro .pc a{color:inherit}
 @media (prefers-reduced-motion:reduce){#introPh{animation:none}.itag{transition:none}}
 #rot{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.8);padding:24px;font-size:17px}

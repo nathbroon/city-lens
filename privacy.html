@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · City Lens</title>
+<meta name="description" content="How City Lens handles your camera, location and saved places.">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d2338">
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#0b0f14);--ink:light-dark(#0e1620,#eef2f6);--soft:light-dark(#516070,#a9b7c6);--line:light-dark(#dde3ea,#223040);--acc:light-dark(#0a5bc4,#7fd3ff)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  main{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 22px 48px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  header img{width:52px;height:52px;border-radius:12px}
+  h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:19px;margin:28px 0 6px}
+  p,li{color:var(--ink)}ul{padding-left:20px}li{margin:4px 0}
+  .soft{color:var(--soft);font-size:15px}a{color:var(--acc)}
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-192.png" alt=""><div><h1>Privacy</h1><div class="soft">City Lens · updated 29 November 2026</div></div></header>
+
+  <p><strong>In short:</strong> City Lens has no accounts, no adverts, no analytics and no tracking. Your camera image never leaves your phone. To show what&rsquo;s around you, it asks public map, encyclopaedia and weather services about the area you&rsquo;re in.</p>
+
+  <h2>Camera and motion sensors</h2>
+  <p>The camera picture and the phone&rsquo;s compass and tilt readings are used on your phone to place labels over the view. They are not recorded, uploaded or stored.</p>
+
+  <h2>Your location</h2>
+  <p>Your location is used on your phone to work out what&rsquo;s nearby and to guide you. To fetch that information, City Lens sends an approximate position (usually rounded to a few hundred metres) to these services:</p>
+  <ul>
+    <li>Wikipedia, Wikidata and Wikimedia Commons (Wikimedia Foundation): nearby articles, landmarks and photos</li>
+    <li>OpenStreetMap services (Overpass, Nominatim search, routing.openstreetmap.de) and OpenFreeMap: places, addresses, walking and cycling routes, and map tiles</li>
+    <li>Open-Meteo: the weather forecast</li>
+    <li>wheretheiss.at: the position of the International Space Station (only with the Night sky layer on)</li>
+  </ul>
+  <p>Those services receive the request like any website visit, including your IP address, under their own privacy policies. City Lens does not send them anything else about you.</p>
+
+  <h2>What&rsquo;s kept on your phone</h2>
+  <p>Your settings, saved places, the list of places you&rsquo;ve visited, a saved offline area and recently loaded map and place data are stored only in your browser on this phone. Nothing is synced or sent to Croftware. You can remove it all by clearing this site&rsquo;s data in your browser settings.</p>
+
+  <h2>Sharing</h2>
+  <p>When you share a place or &ldquo;where I am&rdquo;, the link contains that position and name. It is only sent where you choose to send it.</p>
+
+  <h2>Spoken summaries</h2>
+  <p>The crosshair, pocket guide and tours read summaries aloud using your phone&rsquo;s own text-to-speech voice.</p>
+
+  <h2>Contact</h2>
+  <p>City Lens is made by Nathan Brown, Croftware. More at <a href="https://www.croftware.com">www.croftware.com</a>.</p>
+
+  <footer>© 2026 Nathan Brown, Croftware. All rights reserved. · <a href="./">Open City Lens</a></footer>
+</main>
+</body>
+</html>

@@ -1,8 +1,8 @@
 // City Lens service worker: keeps the app, map tiles and place data so it works with a weak or no connection.
-const SHELL='cl-shell-v2',TILES='cl-tiles-v1',DATA='cl-data-v1',IMG='cl-img-v1';
+const SHELL='cl-shell-v3',TILES='cl-tiles-v1',DATA='cl-data-v1',IMG='cl-img-v1';
 const API=/(overpass|wikipedia\.org|wikidata\.org|commons\.wikimedia\.org\/w\/api|open-meteo\.com|nominatim\.openstreetmap\.org|routing\.openstreetmap\.de|tiles\.openfreemap\.org\/planet$)/;
 
-self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(['./','./index.html']).catch(()=>{})));self.skipWaiting()});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(['./','./index.html','./css/app.css','./manifest.webmanifest','./icons/icon-192.png']).catch(()=>{})));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   const keep=[SHELL,TILES,DATA,IMG];for(const k of await caches.keys())if(!keep.includes(k))await caches.delete(k);
   await self.clients.claim()})())});

@@ -142,9 +142,25 @@ async def main():
         check(second != first and 'Photo:' in second, 'tapping the photo shows another one')
         await p.click('#wxCard'); await p.wait_for_timeout(700)
         check(await photo() == second, 'tapping the weather card leaves the photo alone')
+        check('Nathan Brown, Croftware' in await p.inner_text('#intro'), 'copyright on the front page')
         await p.click('#go'); await p.wait_for_timeout(2500)
         check(await p.evaluate("!!document.querySelector('#cam').srcObject"), 'camera starts')
 
+        print('Publishing assets')
+        assets = ['manifest.webmanifest', 'favicon.ico', 'icons/favicon.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+                  'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'og.png', 'privacy.html', 'robots.txt', 'LICENSE']
+        import urllib.request
+        bad = []
+        for f in assets:
+            try:
+                with urllib.request.urlopen(f'http://localhost:{PORT}/{f}') as r:
+                    if r.status != 200 or not r.read(): bad.append(f)
+            except Exception as e: bad.append(f'{f} ({e})')
+        check(not bad, 'icons, manifest, preview and privacy page all load' + (': missing ' + ', '.join(bad) if bad else ''))
+        man = await p.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")
+        check(man['name'] == 'City Lens' and any(i.get('purpose') == 'maskable' for i in man['icons']), 'manifest has name and maskable icon')
+        og = await p.evaluate("document.querySelector('meta[property=\"og:image\"]').content")
+        check(og.startswith('https://') and og.endswith('og.png'), 'link preview image set')
         print('Layers and places')
         await p.evaluate(compass, 45); await p.wait_for_timeout(1500)
         names = await p.evaluate("[...document.querySelectorAll('.lbl')].map(e=>e.innerText.split('\\n')[0])")

@@ -164,26 +164,43 @@ function renderWeather(el,w){
     ${rn.text?`<div class="rain"><span>${[71,73,75,77,85,86].includes(c.weather_code)?'🌨️':'🌂'}</span><span>${esc([71,73,75,77,85,86].includes(c.weather_code)?rn.text.replace('Raining','Snowing').replace('Rain','Snow'):rn.text)}</span></div>`:''}`;
 }
 async function introWeather(){
-  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}
-  const[lat,lon]=loc||[56.1567,10.2108],card=$('#wxCard');
+  const h=lastHere(),card=$('#wxCard');
   $('#introDay').textContent=' · '+new Date().toLocaleDateString([], {weekday:'long'})+' '+hm(new Date());
-  try{renderWeather(card,await getWeather(lat,lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
+  if(!h){card.innerHTML=`<div class="load">${introDenied?'Turn on Location Services for Safari to see the weather where you are.':'Finding where you are…'}</div>`;return}
+  try{renderWeather(card,await getWeather(h.lat,h.lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
+}
+// Front page: find out where the user is now, so the weather, photo and theme are local.
+// A saved place is shown straight away; if the user has moved on (another city), everything refreshes.
+let introDenied=false;
+function introWhere(){const h=lastHere(),w=$('#introWhere');if(!w||(typeof pendingGo!=='undefined'&&pendingGo))return;
+  w.textContent=h?(h.name||'Near you'):(introDenied?'Location off':'Finding you…')}
+function introLocate(){
+  if(!navigator.geolocation){introDenied=true;introWhere();introWeather();return}
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const before=lastHere(),la=p.coords.latitude,lo=p.coords.longitude;
+    const moved=!before||dist(before.lat,before.lon,la,lo)>1500;
+    let h=saveHere(la,lo);
+    if(moved||!h.name){const pn=await placeName(h.lat,h.lon);if(pn){h=saveHere(la,lo,pn)}}
+    introWhere();applyTheme();
+    if(moved){introWeather();introPool=[];introPhoto()}
+  },e=>{if(e&&e.code===1)introDenied=true;introWhere();if(!lastHere())introWeather()},{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
 }
 function applyTheme(){
   let light;if(st.theme==='light')light=true;else if(st.theme==='dark')light=false;
-  else{let loc=st.lat!=null?[st.lat,st.lon]:null;if(!loc){try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}}loc=loc||[56.1567,10.2108];light=sunPos(new Date(),loc[0],loc[1]).alt>-4}
+  else{const h=lastHere(),loc=st.lat!=null?[st.lat,st.lon]:h?[h.lat,h.lon]:null;
+    if(loc)light=sunPos(new Date(),loc[0],loc[1]).alt>-4;else{const hr=new Date().getHours();light=hr>=7&&hr<17}}
   document.body.classList.toggle('light',light);TH=light?TH_L:TH_D;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#edf0f3':'#0b0f14';
 }
 applyTheme();setInterval(applyTheme,120000);
 $('#saver').checked=!!st.saver;$('#saver').onchange=e=>{st.saver=e.target.checked;save();note(st.saver?'Battery saver on: smoother animation and some effects are reduced.':'Battery saver off.');if(camStarted)startCamera()};
 $('#theme').value=st.theme||'auto';$('#theme').onchange=e=>{st.theme=e.target.value;save();applyTheme()};
-introWeather();document.body.classList.toggle('sunon',!!st.on.sun);
+introWhere();introWeather();introLocate();document.body.classList.toggle('sunon',!!st.on.sun);
 /* ---------- front page photo ---------- */
 // front page photo: a notable landmark near you; tap the photo for another
 let introPool=[],introAt=0,introLang='en',introNear=false,introLoc=null,introBusy=false;
 async function introPhoto(){
-  let loc=null;try{loc=JSON.parse(localStorage.getItem('clLast')||'null')}catch(e){}introLoc=loc;
+  const h=lastHere(),loc=h?[h.lat,h.lon]:null;introLoc=loc;if(!loc)return;
   const api=lang=>`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages|description|coordinates&piprop=thumbnail|name&pithumbsize=1600`;
   let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
   // good landscape photos, best first, then shuffled within the top few so each visit differs
@@ -196,8 +213,8 @@ async function introPhoto(){
   let lang=WL();
   try{if(loc){const j=await(await fetch(`${api(lang)}&generator=geosearch&ggscoord=${loc[0]}%7C${loc[1]}&ggsradius=5000&ggslimit=40`,{signal:timeout(8000)})).json();
       introPool=rank(Object.values(j.query?.pages||{}));introNear=introPool.length>0;introLang=lang}}catch(e){}
-  if(introPool.length<3){try{const j=await(await fetch(`${api('en')}&titles=Aarhus_Cathedral|Aarhus|ARoS_Aarhus_Art_Museum|Den_Gamle_By|Marselisborg_Palace|Dokk1|Aarhus_Ø|Moesgaard_Museum|Aarhus_Theatre|Aarhus_City_Hall|Riis_Skov|The_Infinite_Bridge`,{signal:timeout(8000)})).json();
-      const more=rank(Object.values(j.query?.pages||{})).filter(p=>!introPool.some(q=>q.title===p.title));if(!introPool.length){introLang='en';introNear=false}introPool=introPool.concat(more)}catch(e){}}
+  if(introPool.length<3){try{const r=await(await fetch(`${api(lang)}&generator=geosearch&ggscoord=${loc[0]}%7C${loc[1]}&ggsradius=10000&ggslimit=60`,{signal:timeout(8000)})).json();
+      const more=rank(Object.values(r.query?.pages||{})).filter(p=>!introPool.some(q=>q.title===p.title));introPool=introPool.concat(more);introNear=introPool.length>0;introLang=lang}catch(e){}}
   if(!introPool.length)return;
   if(introPool.length>1&&introPool[0].title===last)introPool.push(introPool.shift());   // never the same photo twice in a row
   introAt=0;showIntro(introPool[0],true);
@@ -209,7 +226,7 @@ function showIntro(best,first){
     const swap=()=>{
       try{localStorage.setItem('clIntroLast',best.title)}catch(e){}
       ph.style.backgroundImage=`url(${JSON.stringify(best.thumbnail.source)})`;ph.classList.add('on');
-      $('#introWhere').textContent=introNear?'Near you':'Aarhus';
+      introWhere();
       const cr=$('#introCredit');cr.textContent=`Photo: ${best.title} · `;const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.textContent='Wikimedia Commons';
       a.href=best.pageimage?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(best.pageimage):`https://${introLang}.wikipedia.org/wiki/${encodeURIComponent(best.title)}`;
       cr.appendChild(a);if(introPool.length>1)cr.append(' · tap the photo for another');introBusy=false};

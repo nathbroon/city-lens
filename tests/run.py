@@ -63,6 +63,9 @@ def respond(url, post):
         return ('application/x-protobuf', TILE) if url.endswith('.pbf') else j({"tiles": ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"]})
     if 'open-meteo' in url: return j(WEATHER)
     if 'routing.openstreetmap.de' in url: return j(ROUTE)
+    if 'nominatim' in url and '/reverse' in url:
+        paris = float(q.get('lat', ['56'])[0]) < 50
+        return j({"address": {"city": "Paris", "country_code": "fr"} if paris else {"city": "Aarhus", "country_code": "dk"}})
     if 'nominatim' in url: return j(NOMINATIM)
     if 'wheretheiss' in url: return j({"latitude": 57.5, "longitude": 12.0, "altitude": 418, "visibility": "daylight"})
     if 'wikidata.org' in url: return j({"results": {"bindings": []}})
@@ -98,9 +101,9 @@ def check(cond, what):
     if not cond: FAILS.append(what)
 
 
-async def page(browser, night=False, touch=False, ios_app=False):
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 790 if ios_app else 844}, screen={'width': 390, 'height': 844}, geolocation={'latitude': LAT, 'longitude': LON},
-                                    permissions=['geolocation', 'camera', 'clipboard-read', 'clipboard-write'], has_touch=touch)
+async def page(browser, night=False, touch=False, ios_app=False, geo=None, saved=True, perms=True):
+    ctx = await browser.new_context(viewport={'width': 390, 'height': 790 if ios_app else 844}, screen={'width': 390, 'height': 844}, geolocation={'latitude': (geo or (LAT, LON))[0], 'longitude': (geo or (LAT, LON))[1]},
+                                    permissions=(['geolocation'] if perms else []) + ['camera', 'clipboard-read', 'clipboard-write'], has_touch=touch)
     if night:  # pretend it is 22:00 in Aarhus
         t = int(datetime.datetime(2026, 11, 28, 21, 0, tzinfo=datetime.timezone.utc).timestamp() * 1000)
         await ctx.add_init_script(f"(()=>{{const off={t}-Date.now(),D=Date;function F(...a){{return a.length?new D(...a):new D(D.now()+off)}}F.prototype=D.prototype;F.now=()=>D.now()+off;F.UTC=D.UTC;F.parse=D.parse;window.Date=F}})()")
@@ -108,13 +111,14 @@ async def page(browser, night=False, touch=False, ios_app=False):
         await ctx.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
     p = await ctx.new_page(); p.errors = []
     p.on('pageerror', lambda e: p.errors.append(str(e)))
+    p.urls = []; p.on('request', lambda r: p.urls.append(r.url))
     async def route(r):
         if r.request.url.startswith(f'http://localhost:{PORT}'): return await r.continue_()
         ct, body = respond(r.request.url, r.request.post_data)
         await r.fulfill(status=200, content_type=ct, headers={'Access-Control-Allow-Origin': '*'}, body=body)
     await p.route('**/*', route)
     await p.goto(f'http://localhost:{PORT}/index.html')
-    await p.evaluate("localStorage.clear();localStorage.setItem('clLast',JSON.stringify([56.157,10.211]))")
+    await p.evaluate("localStorage.clear();" + ("localStorage.setItem('clLast',JSON.stringify([56.157,10.211]))" if saved else ""))
     await p.reload(); await p.wait_for_timeout(1200)
     return p
 
@@ -147,6 +151,21 @@ async def main():
         check('Nathan Brown, Croftware' in await p.inner_text('#intro'), 'copyright on the front page')
         await p.click('#go'); await p.wait_for_timeout(2500)
         check(await p.evaluate("!!document.querySelector('#cam').srcObject"), 'camera starts')
+
+        print('Travelling: the app follows the user')
+        q = await page(b, geo=(48.8566, 2.3522)); await q.wait_for_timeout(1500)
+        check(await q.inner_text('#introWhere') == 'Paris', 'front page names the town the user is in now, not the last one')
+        wx = [u for u in q.urls if 'open-meteo' in u]
+        check(wx and 'latitude=48.8' in wx[-1], 'front page weather is for where the user is now')
+        await q.click('#go'); await q.wait_for_timeout(2500)
+        geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
+        check(geo_q and all('56.1' not in u for u in geo_q[-2:]), 'landmarks are looked up around the user, not Aarhus')
+        check(not q.errors, 'no script errors while travelling')
+        await q.context.close()
+        q = await page(b, saved=False, perms=False); await q.wait_for_timeout(1500)
+        where, card = await q.inner_text('#introWhere'), await q.inner_text('#wxCard')
+        check('Aarhus' not in where + card and not any('open-meteo' in u for u in q.urls), f'no location: no Aarhus weather on the front page ({where} / {card[:40]})')
+        await q.context.close()
 
         print('Home-screen app on iPhone')
         q = await page(b, ios_app=True)

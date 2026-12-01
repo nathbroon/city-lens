@@ -39,7 +39,7 @@ function reportErr(e){const m=String(e&&e.message||e);if(m!==lastErr){lastErr=m;
 addEventListener('error',e=>reportErr(e.error||e.message));
 addEventListener('unhandledrejection',e=>reportErr(e.reason));
 let toastT;
-function note(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),4200)}
+function note(t,ms){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms||4200)}
 
 /* ---------- sensors ---------- */
 // Direction the back camera points, from W3C device orientation angles (Z-X'-Y'' order)
@@ -93,7 +93,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pageshow',e=>{if(e.persisted)setTimeout(checkCamera,300)});
 function startGeo(){
   if(!navigator.geolocation){useDemo();return}
-  navigator.geolocation.watchPosition(p=>{st.demo=false;if(!gpsIn(p.coords.latitude,p.coords.longitude,p.coords.accuracy||30,p.timestamp||Date.now()))return;try{localStorage.setItem('clLast',JSON.stringify([+st.lat.toFixed(3),+st.lon.toFixed(3)]))}catch(e){}onMove()},
+  navigator.geolocation.watchPosition(p=>{st.demo=false;if(!gpsIn(p.coords.latitude,p.coords.longitude,p.coords.accuracy||30,p.timestamp||Date.now()))return;saveHere(st.lat,st.lon);onMove()},
     ()=>{if(st.lat==null)useDemo()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   setTimeout(()=>{if(st.lat==null)useDemo()},21000);
 }
@@ -118,7 +118,22 @@ function gpsIn(la,lo,acc,t){
     if(d<Math.max(20,Math.min(40,acc))){la2=q.lat;lo2=q.lon}}                          // on the route: sit on it
   st.lat=la2;st.lon=lo2;return true;
 }
-function useDemo(){if(st.lat!=null)return;st.demo=true;st.lat=56.1567;st.lon=10.2108;note('No location, so using central Aarhus.');onMove()}
+function useDemo(){if(st.lat!=null)return;st.demo=true;const h=lastHere();
+  if(h){st.lat=h.lat;st.lon=h.lon;note(`Can’t get your location right now, so using your last known place${h.name?' ('+h.name+')':''}. Check that Location Services is on for Safari.`)}
+  else{st.lat=56.1567;st.lon=10.2108;note('Location is off, so this is a demo in Aarhus, Denmark. Turn on Location Services for Safari (Settings → Privacy → Location Services) and reload to use where you are.',9000)}
+  onMove()}
+// where the user was last seen: {lat,lon,name,cc,t}. Old versions stored just [lat,lon].
+function lastHere(){try{const v=JSON.parse(localStorage.getItem('clLast')||'null');if(!v)return null;
+  if(Array.isArray(v))return{lat:v[0],lon:v[1]};return v}catch(e){return null}}
+function saveHere(lat,lon,extra){const o=lastHere()||{};const moved=!o.lat||dist(o.lat,o.lon,lat,lon)>1500;
+  const v={lat:+lat.toFixed(3),lon:+lon.toFixed(3),name:moved?'':o.name||'',cc:moved?'':o.cc||'',t:Date.now(),...(extra||{})};
+  try{localStorage.setItem('clLast',JSON.stringify(v))}catch(e){}
+  if(!v.cc&&!saveHere.busy){saveHere.busy=true;placeName(v.lat,v.lon).then(p=>{saveHere.busy=false;const n=lastHere();if(p&&n&&dist(n.lat,n.lon,v.lat,v.lon)<1500){n.name=p.name;n.cc=p.cc;try{localStorage.setItem('clLast',JSON.stringify(n))}catch(e){}}})}
+  return v}
+// town name and country for a position (cached with the position)
+async function placeName(lat,lon){
+  try{const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=${WL()}&lat=${lat}&lon=${lon}`,{signal:timeout(8000)})).json();
+    const a=j.address||{};return{name:a.city||a.town||a.village||a.municipality||a.county||a.state||'',cc:(a.country_code||'').toLowerCase()}}catch(e){return null}}
 
 /* ---------- data ---------- */
 function onMove(){
@@ -131,7 +146,9 @@ function onMove(){
   else if(!st.gpos||dist(st.lat,st.lon,st.gpos.lat,st.gpos.lon)>15) geom();
 }
 const WL=()=>st.lang==='auto'?'en':st.lang;
+const CC_LANG={dk:'da',nl:'nl',de:'de',at:'de',fr:'fr',se:'sv',no:'no',fi:'fi',es:'es',it:'it',pt:'pt',pl:'pl',cz:'cs',sk:'sk',hu:'hu',gr:'el',tr:'tr',hr:'hr',si:'sl',ro:'ro',bg:'bg',ee:'et',lv:'lv',lt:'lt',is:'is',ru:'ru',ua:'uk',jp:'ja',cn:'zh',tw:'zh',kr:'ko',br:'pt',mx:'es',ar:'es',cl:'es',co:'es',pe:'es'};
 function localLang(lat,lon){
+  const h=lastHere();if(h&&h.cc&&Math.abs(h.lat-lat)<.5&&Math.abs(h.lon-lon)<.8)return CC_LANG[h.cc]||null;
   if(lat>54.5&&lat<57.9&&lon>8&&lon<15.3)return'da';
   if(lat>50.7&&lat<53.6&&lon>3.3&&lon<7.2)return'nl';
   if(lat>47.2&&lat<55.1&&lon>5.8&&lon<15.1)return'de';
@@ -225,7 +242,7 @@ node[natural=peak][name](${bbox(lat,lon,R*2)});out tags 50;`;
 }
 const WD={Q16970:['Church',30],Q2977:['Cathedral',60],Q12518:['Tower',30],Q39715:['Lighthouse',30],Q11303:['Skyscraper',80],Q38720:['Windmill',18],Q274153:['Water tower',30],Q8502:['Peak',100],Q54050:['Hill',60],Q23413:['Castle',20],Q1798641:['Mast',80],Q2962545:['Chimney',60],Q1081138:['Tower',30]};
 async function fromWikidata(lat,lon){
-  const lang=WL()==='en'?'en,'+(localLang(lat,lon)||'da'):WL()+',en';
+  const lang=WL()==='en'?'en'+(localLang(lat,lon)?','+localLang(lat,lon):''):WL()+',en';
   const q=`SELECT ?item ?itemLabel ?loc ?h ?type ?article WHERE {
 SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral ; wikibase:radius "${sfr}" . }
 VALUES ?type { ${Object.keys(WD).map(k=>'wd:'+k).join(' ')} } ?item wdt:P31 ?type .

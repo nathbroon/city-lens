@@ -9,7 +9,7 @@ const EYE=1.6;
 // Full screen height. In an iPhone home-screen web app Safari can report a page that is shorter
 // than the screen (it subtracts the status bar again), which leaves an empty band at the bottom.
 // We measure that band and let the CSS stretch over it (see --gap in app.css).
-const IOS_APP=navigator.standalone===true;
+const IOS_APP=navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches);
 let GAP=0;
 function appH(){return innerHeight+GAP}
 function fitScreen(){

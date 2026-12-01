@@ -11,7 +11,9 @@ $('#openNow').onclick=()=>{st.openNow=!st.openNow;syncTog();save();soon()};
 setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
 $('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
 $('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
-$('#tSet').onclick=()=>openSheet('settings');
+$('#tSet').onclick=()=>{openSheet('settings');
+  // screen details, to help sort out display problems on a particular phone
+  $('#diag').textContent=`Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · gap ${GAP} · ${IOS_APP?'home-screen app':'browser'} · ${location.host}`};
 // Test location (Settings): stand in Paris, London or New York instead of using GPS. Not saved.
 const TEST_CITIES={paris:{lat:48.8584,lon:2.2945,name:'Paris'},london:{lat:51.5080,lon:-0.1281,name:'London'},nyc:{lat:40.7580,lon:-73.9855,name:'New York'}};
 function setTestCity(key){

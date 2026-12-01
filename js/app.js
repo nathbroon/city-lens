@@ -166,14 +166,14 @@ function renderWeather(el,w){
 async function introWeather(){
   const h=lastHere(),card=$('#wxCard');
   $('#introDay').textContent=' · '+new Date().toLocaleDateString([], {weekday:'long'})+' '+hm(new Date());
-  if(!h){card.innerHTML=`<div class="load">${introDenied?'Turn on Location Services for Safari to see the weather where you are.':'Finding where you are…'}</div>`;return}
-  try{renderWeather(card,await getWeather(h.lat,h.lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
+  const at=h||DEFAULT_PLACE;
+  try{renderWeather(card,await getWeather(at.lat,at.lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
 }
 // Front page: find out where the user is now, so the weather, photo and theme are local.
 // A saved place is shown straight away; if the user has moved on (another city), everything refreshes.
 let introDenied=false;
 function introWhere(){const h=lastHere(),w=$('#introWhere');if(!w||(typeof pendingGo!=='undefined'&&pendingGo))return;
-  w.textContent=h?(h.name||'Near you'):(introDenied?'Location off':'Finding you…')}
+  w.textContent=h?(h.name||'Near you'):DEFAULT_PLACE.name;w.title=h?'':'Showing London until your location is known'}
 function introLocate(){
   if(!navigator.geolocation){introDenied=true;introWhere();introWeather();return}
   navigator.geolocation.getCurrentPosition(async p=>{
@@ -183,12 +183,11 @@ function introLocate(){
     if(moved||!h.name){const pn=await placeName(h.lat,h.lon);if(pn){h=saveHere(la,lo,pn)}}
     introWhere();applyTheme();
     if(moved){introWeather();introPool=[];introPhoto()}
-  },e=>{if(e&&e.code===1)introDenied=true;introWhere();if(!lastHere())introWeather()},{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
+  },e=>{if(e&&e.code===1)introDenied=true;introWhere();},{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
 }
 function applyTheme(){
   let light;if(st.theme==='light')light=true;else if(st.theme==='dark')light=false;
-  else{const h=lastHere(),loc=st.lat!=null?[st.lat,st.lon]:h?[h.lat,h.lon]:null;
-    if(loc)light=sunPos(new Date(),loc[0],loc[1]).alt>-4;else{const hr=new Date().getHours();light=hr>=7&&hr<17}}
+  else{const h=lastHere()||DEFAULT_PLACE,loc=st.lat!=null?[st.lat,st.lon]:[h.lat,h.lon];light=sunPos(new Date(),loc[0],loc[1]).alt>-4}
   document.body.classList.toggle('light',light);TH=light?TH_L:TH_D;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#edf0f3':'#0b0f14';
 }
@@ -200,7 +199,7 @@ introWhere();introWeather();introLocate();document.body.classList.toggle('sunon'
 // front page photo: a notable landmark near you; tap the photo for another
 let introPool=[],introAt=0,introLang='en',introNear=false,introLoc=null,introBusy=false;
 async function introPhoto(){
-  const h=lastHere(),loc=h?[h.lat,h.lon]:null;introLoc=loc;if(!loc)return;
+  const h=lastHere()||DEFAULT_PLACE,loc=[h.lat,h.lon];introLoc=loc;
   const api=lang=>`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages|description|coordinates&piprop=thumbnail|name&pithumbsize=1600`;
   let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
   // good landscape photos, best first, then shuffled within the top few so each visit differs

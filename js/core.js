@@ -118,9 +118,11 @@ function gpsIn(la,lo,acc,t){
     if(d<Math.max(20,Math.min(40,acc))){la2=q.lat;lo2=q.lon}}                          // on the route: sit on it
   st.lat=la2;st.lon=lo2;return true;
 }
+// used when the user's location isn't known (yet)
+const DEFAULT_PLACE={lat:51.5080,lon:-0.1281,name:'London',cc:'gb'};
 function useDemo(){if(st.lat!=null)return;st.demo=true;const h=lastHere();
   if(h){st.lat=h.lat;st.lon=h.lon;note(`Can’t get your location right now, so using your last known place${h.name?' ('+h.name+')':''}. Check that Location Services is on for Safari.`)}
-  else{st.lat=56.1567;st.lon=10.2108;note('Location is off, so this is a demo in Aarhus, Denmark. Turn on Location Services for Safari (Settings → Privacy → Location Services) and reload to use where you are.',9000)}
+  else{st.lat=DEFAULT_PLACE.lat;st.lon=DEFAULT_PLACE.lon;note('Location is off, so this is a demo in central London. Turn on Location Services for Safari (Settings → Privacy → Location Services) and reload to use where you are.',9000)}
   onMove()}
 // where the user was last seen: {lat,lon,name,cc,t}. Old versions stored just [lat,lon].
 function lastHere(){try{const v=JSON.parse(localStorage.getItem('clLast')||'null');if(!v)return null;

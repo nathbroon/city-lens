@@ -164,7 +164,11 @@ async def main():
         await q.context.close()
         q = await page(b, saved=False, perms=False); await q.wait_for_timeout(1500)
         where, card = await q.inner_text('#introWhere'), await q.inner_text('#wxCard')
-        check('Aarhus' not in where + card and not any('open-meteo' in u for u in q.urls), f'no location: no Aarhus weather on the front page ({where} / {card[:40]})')
+        wx = [u for u in q.urls if 'open-meteo' in u]
+        check(where == 'London' and wx and 'latitude=51.5' in wx[-1], f'no location: front page shows London ({where})')
+        await q.click('#go'); await q.wait_for_timeout(23500)
+        geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
+        check(geo_q and '51.5' in geo_q[-1], 'no location: the camera view falls back to London')
         await q.context.close()
 
         print('Home-screen app on iPhone')

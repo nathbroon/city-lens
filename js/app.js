@@ -12,6 +12,18 @@ setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
 $('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
 $('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
 $('#tSet').onclick=()=>openSheet('settings');
+// Test location (Settings): stand in Paris, London or New York instead of using GPS. Not saved.
+const TEST_CITIES={paris:{lat:48.8584,lon:2.2945,name:'Paris'},london:{lat:51.5080,lon:-0.1281,name:'London'},nyc:{lat:40.7580,lon:-73.9855,name:'New York'}};
+function setTestCity(key){
+  const c=TEST_CITIES[key]||null;
+  document.querySelectorAll('#tcity button').forEach(b=>b.classList.toggle('on',b.dataset.c===(c?key:'')));
+  if(typeof nav!=='undefined'&&nav)stopNav();
+  st.test=c;st.items=[];st.last=null;st.gpos=null;WX=null;build();
+  if(c){st.demo=false;st.lat=c.lat;st.lon=c.lon;st.acc=null;note(`Test location: ${c.name}. Tap “Me” in Settings to go back.`);onMove()}
+  else{st.lat=null;st.lon=null;G_.lat=null;note('Back to your own location.');
+    if(st.rawLat!=null&&gpsIn(st.rawLat,st.rawLon,st.acc||30,Date.now()))onMove();else setTimeout(()=>{if(st.lat==null&&!st.test)useDemo()},6000)}
+}
+$('#tcity').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTestCity(b.dataset.c)});
 for(const[k,id]of[['spot','#tSpot']])$(id).onclick=()=>{st.on[k]=!st.on[k];syncTog();showDist();save();if(st.on[k]&&st.lat!=null)loadLayer(k);else geom()};
 async function saveArea(){
   if(st.lat==null){note('Waiting for your location…');return}

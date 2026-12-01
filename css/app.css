@@ -178,6 +178,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .row label{font-weight:600}.row output{opacity:.75;font-size:13px;margin-left:6px}
 .row input[type=range]{width:46%}
+.tcity{display:flex;gap:4px;flex-shrink:0}.tcity button{min-height:34px;padding:0 9px;border-radius:17px;border:1px solid var(--line);background:#1c2430;color:inherit;font:600 13px system-ui,-apple-system,sans-serif}
+.tcity button.on{background:#3cc8ff;border-color:#3cc8ff;color:#06121e}body.light .tcity button:not(.on){background:#fff}
 .row select{min-height:40px;background:#1c2430;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
 .hint{font-size:13px;opacity:.7;margin-top:12px}
 #intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:radial-gradient(120% 70% at 70% 20%,#1d3a55 0,#0b0f14 70%)}

@@ -93,7 +93,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pageshow',e=>{if(e.persisted)setTimeout(checkCamera,300)});
 function startGeo(){
   if(!navigator.geolocation){useDemo();return}
-  navigator.geolocation.watchPosition(p=>{st.demo=false;if(!gpsIn(p.coords.latitude,p.coords.longitude,p.coords.accuracy||30,p.timestamp||Date.now()))return;saveHere(st.lat,st.lon);onMove()},
+  navigator.geolocation.watchPosition(p=>{if(st.test){G_.lat=null;return}st.demo=false;if(!gpsIn(p.coords.latitude,p.coords.longitude,p.coords.accuracy||30,p.timestamp||Date.now()))return;saveHere(st.lat,st.lon);onMove()},
     ()=>{if(st.lat==null)useDemo()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   setTimeout(()=>{if(st.lat==null)useDemo()},21000);
 }

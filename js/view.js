@@ -126,7 +126,7 @@ function frame(){
 let lastS='';
 setInterval(()=>{
   const p=[`${Math.round(st.heading)}° ${cardOf(st.heading)}`];
-  if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
+  if(st.test)p.push(`test location: ${st.test.name}`);else if(st.demo)p.push('demo location');else if(st.acc!=null)p.push(`GPS ±${Math.round(st.acc)} m`);else p.push('finding you…');
   if(isFlat)p.push(fm.free?'map: drag, pinch, twist · ◎ to follow you':'map view · lift the phone for the camera');
   else if(st.explore)p.push('explore: drag to look around');
   else if(st.src==='gyro')p.push('no compass: set north with compass correction');

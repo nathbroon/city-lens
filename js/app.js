@@ -204,7 +204,7 @@ async function introPhoto(){
   let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
   // good landscape photos, best first, then shuffled within the top few so each visit differs
   const rank=pages=>{const c=[];pages.forEach((p,i)=>{const t=p.thumbnail;if(!t||t.width<900||t.width<t.height*1.2)return;
-      const ic=iconFor({k:'hist',name:p.title}),sc=(NOTABLE.has(ic)?2:0)+(/church|cathedral|museum|castle|tower|harbour|harbor|park|square|bridge|kirke|slot|museum|havn|beach|strand|forest|skov/i.test(p.description||'')?1:0)+1-(p.index||i)*.015;
+      const ic=iconFor({k:'hist',name:p.title}),sc=(NOTABLE.has(ic)?2:0)+((p.description&&iconFor({k:'hist',name:p.description})!=='book'&&iconFor({k:'hist',name:p.description})!=='street')?1:0)+1-(p.index||i)*.015;
       c.push([sc,p])});
     c.sort((a,b)=>b[0]-a[0]);const top=c.slice(0,14).map(x=>x[1]);
     for(let i=top.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[top[i],top[j]]=[top[j],top[i]]}

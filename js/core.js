@@ -413,17 +413,25 @@ camera:'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 
 book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5'};
 const svgIcon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.pin}"/></svg>`;
 const SKYICON={Church:'church',Cathedral:'cathedral',Tower:'tower',Lighthouse:'lighthouse',Windmill:'windmill',Castle:'castle',Chimney:'chimney',Mast:'mast','Water tower':'water',Peak:'peak',Hill:'peak',Skyscraper:'tall','Tall building':'tall',Monument:'monument'};
-// guess what a Wikipedia article is about from its title (English, Danish, Norwegian, German, French words)
+// guess what a Wikipedia article is about from its title. Words in English, Danish, Norwegian,
+// Swedish, German, Dutch, French, Spanish, Catalan, Italian, Portuguese and Polish. First match wins, so the
+// more specific kinds come first. < and > mark a whole-word edge (works with letters like å, ó, ł).
+const HW=src=>new RegExp(src.replace(/</g,'(?:^|[^\\p{L}])').replace(/>/g,'(?=[^\\p{L}]|$)'),'iu');
 const HISTICON=[
-[/kirke|kirche|church|chapel|kapel|église|basilica|minster/i,'church'],[/domkirke|cathedral|cathédrale|\bdom\b/i,'cathedral'],
-[/slot|castle|\bborg\b|burg\b|schloss|château|herregård|manor|palace|palæ|palais/i,'castle'],
-[/museum|musée|museet|galleri|gallery|kunsthal|aros/i,'museum'],
-[/station|banegård|bahnhof|\bgare\b|letbane|tram|railway|jernbane|airport|lufthavn|terminal/i,'train'],
-[/skole|school|universit|gymnasium|college|akademi|schule|lycée|institut/i,'school'],
-[/teater|theatre|theater|musikhus|koncert|concert|opera|cinema|biograf|scene\b/i,'music'],
-[/stadion|stadium|arena|idræt|sports/i,'stadium'],[/hospital|sygehus|klinik|clinic/i,'health'],
-[/\bbro\b|bridge|brücke|\bpont\b|bro$/i,'bridge'],[/havn|harbour|harbor|\bport\b|marina|kaj\b|bugt|\bbay\b|fjord|\bå\b|river/i,'anchor'],
-[/park|have\b|garden|skov|forest|\bsø\b|lake|strand|beach|botanisk|botanical/i,'tree'],
-[/tårn|tower|turm|\btour\b/i,'tower'],[/statue|monument|mindesmærke|skulptur|sculpture|memorial/i,'monument'],[/mølle|windmill|mill\b/i,'windmill'],
-[/gade|\bvej\b|street|road|plads|square|torv|kvarter|district|bydel|allé|\bgate\b/i,'street']];
+[HW('domkirke|domkyrka|cathedral|cathédrale|kathedraal|kathedrale|catedral|cattedrale|katedra|<duomo>|<dom>|<sé>|minster'),'cathedral'],
+[HW('kirke|kirche|kyrka|church|chapel|kapel|église|basilica|basílica|basilika|<kerk|kerk>|iglesia|igreja|chiesa|capilla|cappella|capela|kościół|bazylika|abbey|abbaye|abadía|abbazia|klooster|kloster|klasztor|mosteiro|convento|església|sagrada|monasterio|monastero|mosque|moské|moschee|mezquita|synagog|sinagoga|templ'),'church'],
+[HW('<slot>|slott|castle|<borg>|burg>|schloss|château|herregård|manor|palace|palæ|palais|kasteel|paleis|castillo|castello|castelo|alcázar|alcazar|palacio|palazzo|palácio|zamek|pałac|fortress|fortaleza|fortezza|festung|<fort>|<forte>|citadel|cittadella|ciudadela'),'castle'],
+[HW('museum|musée|museet|museo|museu|muzeum|galleri|gallery|galleria|galería|pinacoteca|kunsthal|kunsthalle|rijksmuseum|<aros>'),'museum'],
+[HW('station|banegård|bahnhof|<gare>|letbane|tram|railway|jernbane|järnväg|airport|lufthavn|flughafen|aeropuerto|aeroporto|lotnisko|terminal|estación|estacion|stazione|estação|dworzec|stacja|<metro>|centraal'),'train'],
+[HW('skole|skola|school|schule|school|universit|gymnasium|college|akademi|academia|accademia|lycée|liceo|liceum|institut|escuela|escola|scuola|szkoła|colegio|collegio|hogeschool'),'school'],
+[HW('teater|theatre|theater|teatro|teatr|théâtre|musikhus|konserthus|concertgebouw|koncert|concert|opera|ópera|cinema|biograf|auditorio|auditorium|filharmoni|philharmoni|<scene>'),'music'],
+[HW('stadion|stadium|stadio|estadio|estádio|<arena>|idræt|sports|velodrom'),'stadium'],
+[HW('hospital|sygehus|sjukhus|krankenhaus|ziekenhuis|ospedale|szpital|klinik|clinic|clínica|clinica'),'health'],
+[HW('<bro>|bridge|brücke|<brug>|<pont>|<ponte>|puente|<most>|viaduct|viadukt|viadotto|viaducto'),'bridge'],
+[HW('havn|hamn|<hafen>|harbour|harbor|<port>|<haven>|marina|<kaj>|<bugt>|<bay>|fjord|<å>|river|<rio>|<río>|fiume|rivier|rzeka|<puerto>|<porto>|canal|kanal|<gracht>|<lago>|<laguna>|<meer>'),'anchor'],
+[HW('park|parque|parco|<have>|garden|<hage>|trädgård|<tuin>|jardín|jardin|jardim|giardino|ogród|skov|<skog>|forest|wald>|<bosque>|<bosco>|<sø>|<sjö>|<lake>|strand|beach|playa|spiaggia|praia|plaża|botanisk|botanical|botánico|botanico|<isla>|<isola>|<ilha>'),'tree'],
+[HW('tårn|<torn>|tower|turm|<tour>|<torre>|toren|wieża|campanile|belfry|belfort|lighthouse|fyr>|faro>'),'tower'],
+[HW('statue|staty|estatua|estátua|statua|standbeeld|monument|monumento|pomnik|mindesmærke|denkmal|skulptur|sculpture|escultura|scultura|memorial|obelisk|obelisco|fountain|fontana|fuente|<fonte>|springbrunnen|<arc>|<arco>|triumph|triunfo|trionfo'),'monument'],
+[HW('mølle|kvarn|windmill|<mill>|mühle|<molen>|molino|mulino|moinho|wiatrak'),'windmill'],
+[HW('gade|gatan|<gata>|<vej>|<väg>|street|<road>|straße|strasse|<straat>|<calle>|<via>|<rua>|ulica|avenida|avenue|plads|<torg>|torget|square|<torv>|<plein>|<platz>|<plaza>|<piazza>|<praça>|<plaça>|<carrer>|<place>|rynek|kvarter|district|bydel|<barrio>|quartiere|<bairro>|<wijk>|viertel|<allé>|<gate>'),'street']];
 const iconFor=it=>it.k==='tour'||it.k==='pin'?'pin':it.k==='spot'?'camera':it.k==='food'?((FOODKIND[Object.keys(FOODKIND).find(k=>FOODKIND[k][0]===it.kind)]||[0,0,'restaurant'])[2]):it.k==='sky'?(SKYICON[it.kind]||'pin'):((HISTICON.find(([re])=>re.test(it.name))||[0,'book'])[1]);

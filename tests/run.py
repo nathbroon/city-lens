@@ -160,6 +160,8 @@ async def main():
         await q.click('#go'); await q.wait_for_timeout(2500)
         geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
         check(geo_q and all('56.1' not in u for u in geo_q[-2:]), 'landmarks are looked up around the user, not Aarhus')
+        ic = await q.evaluate("['Duomo di Milano','Castello Sforzesco','Museo del Prado','Puente de Triana','Kościół Mariacki','Storkyrkan','Parque del Retiro','Fontana di Trevi','Rijksmuseum','Aarhus Domkirke'].map(n=>iconFor({k:'hist',name:n}))")
+        check(ic == ['cathedral', 'castle', 'museum', 'bridge', 'church', 'church', 'tree', 'monument', 'museum', 'cathedral'], f'landmark icons understand other languages ({ic})')
         check(not q.errors, 'no script errors while travelling')
         await q.context.close()
         q = await page(b, saved=False, perms=False); await q.wait_for_timeout(1500)

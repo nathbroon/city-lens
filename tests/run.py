@@ -101,7 +101,7 @@ def check(cond, what):
     if not cond: FAILS.append(what)
 
 
-async def page(browser, night=False, touch=False, ios_app=False, geo=None, saved=True, perms=True):
+async def page(browser, night=False, touch=False, ios_app=False, geo=None, saved=True, perms=True, slow_osm=False):
     ctx = await browser.new_context(viewport={'width': 390, 'height': 790 if ios_app else 844}, screen={'width': 390, 'height': 844}, geolocation={'latitude': (geo or (LAT, LON))[0], 'longitude': (geo or (LAT, LON))[1]},
                                     permissions=(['geolocation'] if perms else []) + ['camera', 'clipboard-read', 'clipboard-write'], has_touch=touch)
     if night:  # pretend it is 22:00 in Aarhus
@@ -114,6 +114,10 @@ async def page(browser, night=False, touch=False, ios_app=False, geo=None, saved
     p.urls = []; p.on('request', lambda r: p.urls.append(r.url))
     async def route(r):
         if r.request.url.startswith(f'http://localhost:{PORT}'): return await r.continue_()
+        if slow_osm and 'overpass-api.de' in r.request.url:  # the usual server hangs
+            await asyncio.sleep(40)
+            try: return await r.abort()
+            except Exception: return
         ct, body = respond(r.request.url, r.request.post_data)
         await r.fulfill(status=200, content_type=ct, headers={'Access-Control-Allow-Origin': '*'}, body=body)
     await p.route('**/*', route)
@@ -178,6 +182,19 @@ async def main():
         await q.click('#go'); await q.wait_for_timeout(23500)
         geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
         check(geo_q and '51.5' in geo_q[-1], 'no location: the camera view falls back to London')
+        await q.context.close()
+
+        print('Slow OpenStreetMap server')
+        q = await page(b, slow_osm=True)
+        await q.click('#go'); await q.wait_for_timeout(7000)
+        n = await q.evaluate("st.items.filter(i=>i.k==='sky'&&/^[nwr]\\d/.test(i.id)).length")
+        check(n > 0, f'skyline loads from another server within seconds when the usual one hangs ({n} OSM landmarks)')
+        order = json.loads(await q.evaluate("localStorage.getItem('clOver')") or '[]')
+        check(order and 'overpass-api.de' not in order[0], 'the faster server is asked first next time')
+        await q.context.close()
+        q = await page(b); await q.wait_for_timeout(2500)
+        cached = await q.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('cl3:sky:')).length")
+        check(cached > 0, 'the skyline is downloaded in advance while the front page is showing')
         await q.context.close()
 
         print('Home-screen app on iPhone')

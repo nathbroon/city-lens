@@ -195,7 +195,7 @@ function introLocate(){
     const moved=!before||dist(before.lat,before.lon,la,lo)>1500;
     let h=saveHere(la,lo);
     if(moved||!h.name){const pn=await placeName(h.lat,h.lon);if(pn){h=saveHere(la,lo,pn)}}
-    introWhere();applyTheme();
+    introWhere();applyTheme();preloadLayers(la,lo);
     if(moved){introWeather();introPool=[];introPhoto()}
   },e=>{if(e&&e.code===1)introDenied=true;introWhere();},{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
 }

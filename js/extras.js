@@ -132,8 +132,7 @@ async function loadStreets(n){
   if((n0-s0+2*pad)*(e0-w0+2*padx)>.004)return; // very long routes: skip the street layer
   const bb=[s0-pad,w0-padx,n0+pad,e0+padx].map(v=>v.toFixed(5)).join(',');
   const q=`[out:json][timeout:20][bbox:${bb}];way["highway"~"^(footway|path|pedestrian|cycleway|steps|living_street|residential|service|unclassified|tertiary|secondary|primary|trunk|track|bridleway)$"];out geom qt 4000;`;
-  for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(20000)});if(!r.ok)throw 0;
-    const j=await r.json();n.streets=(j.elements||[]).filter(w=>w.geometry).map(w=>({major:/^(primary|secondary|tertiary|trunk)$/.test(w.tags?.highway),g:w.geometry.map(g=>[g.lat,g.lon])}));drawMini();return}catch(e){}}
+  try{const j=await overpass(q);n.streets=(j.elements||[]).filter(w=>w.geometry).map(w=>({major:/^(primary|secondary|tertiary|trunk)$/.test(w.tags?.highway),g:w.geometry.map(g=>[g.lat,g.lon])}));drawMini()}catch(e){}
 }
 function drawMini(){
   if(!nav||st.lat==null)return;const n=nav,big=mini.classList.contains('big');

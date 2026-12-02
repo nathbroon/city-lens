@@ -94,10 +94,9 @@ async function loadAround(){
   if(st.lat==null||aroundBusy)return;if(aroundAt&&dist(st.lat,st.lon,aroundAt.lat,aroundAt.lon)<600)return;
   aroundBusy=true;const at={lat:st.lat,lon:st.lon};
   const q=`[out:json][timeout:20][bbox:${bbox(at.lat,at.lon,1200)}];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|cycleway|steps)$"];way["waterway"~"^(river|canal|stream)$"];way["railway"="rail"];);out geom qt 6000;`;
-  for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(22000)});if(!r.ok)throw 0;
-    const j=await r.json();around=(j.elements||[]).filter(w=>w.geometry).map(w=>{const t=w.tags||{};
+  try{const j=await overpass(q);around=(j.elements||[]).filter(w=>w.geometry).map(w=>{const t=w.tags||{};
       return{t:t.waterway?'water':t.railway?'rail':/^(motorway|trunk|primary|secondary)$/.test(t.highway)?'major':/^(tertiary|unclassified|residential|living_street)$/.test(t.highway)?'street':'path',g:w.geometry}});
-    aroundAt=at;break}catch(e){}}
+    aroundAt=at}catch(e){}
   aroundBusy=false;
 }
 const zoomBy=f=>{if(fm.free&&G){const w=unproj(G.cx,G.cy);mapZoom=Math.max(.15,Math.min(12,mapZoom*f));anchor(w,G.cx,G.cy)}else mapZoom=Math.max(.15,Math.min(12,mapZoom*f))};

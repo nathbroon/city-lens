@@ -171,20 +171,44 @@ function apply(k,items){st.items=st.items.filter(i=>i.k!==k).concat(items);build
 const clean=({k,id,osm,name,kind,h,known,lat,lon,wiki,lang,cat,cuisine,oh,addr,web,tel,year,img,thumb,page,artist,lic,desc})=>({k,id,osm,name,kind,h,known,lat,lon,wiki,lang,cat,cuisine,oh,addr,web,tel,year,img,thumb,page,artist,lic,desc});
 let offTold=false;
 function areaPack(){try{return JSON.parse(localStorage.getItem('clArea')||'null')}catch(e){return null}}
+// One download per layer and place at a time, shared by the camera and the front-page preload.
+// Results are kept for a week; a skyline missing its OpenStreetMap half is kept for 20 minutes only.
+const inflight={};
+function freshCache(key){try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<(c.life||7*864e5)&&c.items.length)return c}catch(e){}return null}
+// an older or smaller-radius copy for the same spot, shown while the fresh one downloads
+function staleCache(k,lat,lon){const tail=`:${lat.toFixed(2)},${lon.toFixed(2)}`,pre=`cl3:${k}:`;let best=null;
+  try{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.startsWith(pre)&&n.endsWith(tail)&&(k!=='hist'||n.startsWith(pre+st.lang+':'))){const c=JSON.parse(localStorage.getItem(n));if(c&&c.items?.length&&(!best||c.t>best.t))best=c}}}catch(e){}
+  return best}
+function fetchLayer(k,lat,lon,partial){
+  const key=cacheKey(k,lat,lon);if(inflight[key])return inflight[key];
+  const p=FETCHERS[k](lat,lon,partial).then(items=>{
+    const store=items.map(clean),life=items.partial?20*60000:0;
+    if(store.length){try{localStorage.setItem(key,JSON.stringify({t:Date.now(),life,items:store}))}catch(e){pruneCache();try{localStorage.setItem(key,JSON.stringify({t:Date.now(),life,items:store}))}catch(e2){}}}
+    return items}).finally(()=>{delete inflight[key]});
+  inflight[key]=p;return p}
+// drop the oldest cached layers when storage is full
+function pruneCache(){try{const ks=[];for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.startsWith('cl3:'))ks.push([n,(JSON.parse(localStorage.getItem(n))||{}).t||0])}
+  ks.sort((a,b)=>a[1]-b[1]).slice(0,Math.ceil(ks.length/2)).forEach(([n])=>localStorage.removeItem(n))}catch(e){}}
+// warm the cache for the camera while the front page is showing
+function preloadLayers(lat,lon){
+  sfr=Math.max(sfr,bucket(st.sr));ffr=Math.max(ffr,st.fr<=1?1:3);
+  for(const k of['sky','hist','food'])if(!freshCache(cacheKey(k,lat,lon)))fetchLayer(k,lat,lon,null).catch(()=>{})}
 async function loadLayer(k){
   if(k==='sky')sfr=Math.max(sfr,bucket(st.sr));
   if(k==='food')ffr=Math.max(ffr,st.fr<=1?1:3);
   const my=++seq[k],lat=st.lat,lon=st.lon,key=cacheKey(k,lat,lon);
-  try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<7*864e5&&c.items.length){apply(k,c.items.map(clean));load[k]='';return}}catch(e){}
-  load[k]='loading';
+  const fresh=freshCache(key);if(fresh){apply(k,fresh.items.map(clean));load[k]='';return}
+  const old=staleCache(k,lat,lon);if(old)apply(k,old.items.map(clean));
+  load[k]=old?'':'loading';
   try{
-    const items=await FETCHERS[k](lat,lon,part=>{if(my===seq[k])apply(k,part.map(clean))});if(my!==seq[k])return;
-    const store=items.map(clean);load[k]='';apply(k,items.map(clean));
-    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),items:store}))}catch(e){}
-    if(!items.length)note({hist:'No Wikipedia articles found nearby.',sky:'No named landmarks found nearby. Try a bigger skyline radius.',food:'No places to eat or drink found nearby.'}[k]);
+    const items=await fetchLayer(k,lat,lon,part=>{if(my===seq[k])apply(k,part.map(clean))});if(my!==seq[k])return;
+    load[k]='';if(items.length||!old)apply(k,items.map(clean));
+    if(items.partial){note('OpenStreetMap is slow, so some skyline names come from Wikidata for now. Trying again shortly.');setTimeout(()=>{if(my===seq[k])loadLayer(k)},60000)}
+    if(!items.length&&!old)note({hist:'No Wikipedia articles found nearby.',sky:'No named landmarks found nearby. Try a bigger skyline radius.',food:'No places to eat or drink found nearby.'}[k]);
   }catch(e){
     if(my!==seq[k])return;
     const pk=areaPack();if(pk&&pk.items[k]&&dist(lat,lon,pk.lat,pk.lon)<pk.r+1500){load[k]='';apply(k,pk.items[k].map(clean));if(!offTold){offTold=true;note('Offline: using your saved area.')}return}
+    if(old){load[k]='';setTimeout(()=>{if(my===seq[k])loadLayer(k)},30000);return}
     load[k]='error';
     note(navigator.onLine===false?'You’re offline. Save an area in Settings to use City Lens without a connection.':k==='hist'?'Could not reach Wikipedia. Retrying shortly.':'OpenStreetMap is busy. Retrying shortly.');
     setTimeout(()=>{if(my===seq[k])loadLayer(k)},15000);
@@ -218,7 +242,29 @@ async function fetchHist(lat,lon){
   return out;
 }
 FETCHERS.hist=fetchHist;
-const OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+// Ask OpenStreetMap (Overpass). The server that answered fastest last time is asked first; if it
+// hasn't answered within a few seconds the next one is asked too, and the first good answer wins.
+// A server that times out or errors is moved to the back for next time.
+let overOrder=(()=>{try{const o=JSON.parse(localStorage.getItem('clOver')||'null');if(Array.isArray(o)&&o.length===OVER.length&&o.every(e=>OVER.includes(e)))return o}catch(e){}return OVER.slice()})();
+function overRank(ep,good){overOrder=overOrder.filter(e=>e!==ep);good?overOrder.unshift(ep):overOrder.push(ep);try{localStorage.setItem('clOver',JSON.stringify(overOrder))}catch(e){}}
+function overpass(q,ms=25000){
+  return new Promise((res,rej)=>{
+    const list=overOrder.slice(),ctl=[];let done=false,left=list.length,next=0,timer=null,lastErr=null;
+    const finish=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);ctl.forEach(c=>c.abort());ok?res(v):rej(v)};
+    const start=()=>{
+      if(done||next>=list.length)return;
+      const ep=list[next++],c=new AbortController();ctl.push(c);const t=setTimeout(()=>c.abort(),ms);
+      fetch(ep+'?data='+encodeURIComponent(q),{signal:c.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
+        if(j.remark&&!(j.elements||[]).length&&/timed out|error|runtime/i.test(j.remark))throw new Error(j.remark);
+        clearTimeout(t);if(!done)overRank(ep,true);finish(true,j);
+      }).catch(e=>{clearTimeout(t);if(done)return;lastErr=e;overRank(ep,false);
+        if(--left<=0)finish(false,lastErr||new Error('no response'));else{clearTimeout(timer);start();timer=setTimeout(hedge,4000)}});
+    };
+    const hedge=()=>{if(!done&&next<list.length){start();timer=setTimeout(hedge,4000)}};
+    start();timer=setTimeout(hedge,4000);
+  });
+}
 function bbox(lat,lon,m){const dl=m/111320,dn=m/(111320*Math.cos(rad(lat)));return[lat-dl,lon-dn,lat+dl,lon+dn].map(v=>v.toFixed(5)).join(',')}
 async function fromOverpass(lat,lon){
   lat=Math.round(lat*200)/200;lon=Math.round(lon*200)/200; // a fixed grid (~500 m), so the same request can be cached and reused offline
@@ -228,12 +274,11 @@ nwr["man_made"~"^(tower|mast|chimney|lighthouse|water_tower|communications_tower
 nwr["building"~"^(church|cathedral|chapel)$"]["name"];
 nwr["amenity"="place_of_worship"]["building"]["name"];
 nwr["historic"~"^(castle|monument|windmill|tower)$"]["name"];
-nwr["building"]["name"]["height"](if:number(t["height"])>=35);
+nwr["building"]["name"]["height"~"^(3[5-9]|[4-9][0-9]|[1-9][0-9][0-9])([.,][0-9]+)?( ?m)?$"];
 );out center tags 400;
 node[natural=peak][name](${bbox(lat,lon,R*2)});out tags 50;`;
   let j,err;
-  for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(22000)});if(!r.ok)throw new Error(r.status);j=await r.json();if(j.remark&&!(j.elements||[]).length&&/timed out|error/i.test(j.remark))throw new Error(j.remark);break}catch(e){err=e;j=null}}
-  if(!j)throw err||new Error('no response');
+  j=await overpass(q);
   return(j.elements||[]).map(el=>{
     const t=el.tags||{},la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null||!t.name)return null;
     const[kind,def]=kindOf(t);
@@ -267,7 +312,7 @@ async function fetchSky(lat,lon,partial){
   const pw=fromWikidata(lat,lon).then(v=>{wd=v;if(partial)partial(mergeSky(osm,wd))});
   const[o,w]=await Promise.allSettled([po,pw]);
   if(o.status==='rejected'&&w.status==='rejected')throw o.reason;
-  return mergeSky(osm,wd);
+  const out=mergeSky(osm,wd);out.partial=o.status==='rejected';return out;
 }
 function mergeSky(osm,wd){
   const best=new Map();
@@ -291,8 +336,7 @@ nwr["amenity"~"^(restaurant|fast_food|cafe|ice_cream|bar|pub|biergarten)$"]["nam
 nwr["shop"~"^(bakery|coffee)$"]["name"];
 );out center tags 1500;`;
   let j,err;
-  for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(22000)});if(!r.ok)throw new Error(r.status);j=await r.json();break}catch(e){err=e;j=null}}
-  if(!j)throw err||new Error('no response');
+  j=await overpass(q);
   return(j.elements||[]).map(el=>{
     const t=el.tags||{},la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon,fk=FOODKIND[t.amenity]||FOODKIND[t.shop];if(la==null||!fk||!t.name)return null;
     const cu=(t.cuisine||'').split(';')[0].replace(/_/g,' ');
@@ -306,7 +350,7 @@ const compassDeg={N:0,NNE:22,NE:45,ENE:67,E:90,ESE:112,SE:135,SSE:157,S:180,SSW:
 async function fetchSpots(lat,lon){
   lat=Math.round(lat*100)/100;lon=Math.round(lon*100)/100;
   const q=`[out:json][timeout:20][bbox:${bbox(lat,lon,5000)}];(nwr["tourism"="viewpoint"];nwr["tower:type"="observation"]["name"];nwr["man_made"="tower"]["tourism"];);out center tags 300;`;
-  let vp=[];for(const ep of OVER){try{const r=await fetch(ep+'?data='+encodeURIComponent(q),{signal:timeout(22000)});if(!r.ok)throw 0;vp=(await r.json()).elements||[];break}catch(e){}}
+  let vp=[];try{vp=(await overpass(q)).elements||[]}catch(e){}
   let ph=[];try{const j=await(await fetch(`https://commons.wikimedia.org/w/api.php?format=json&origin=*&action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=6000&gsnamespace=6&gslimit=500`,{signal:timeout(15000)})).json();ph=j.query?.geosearch||[]}catch(e){}
   const near=(la,lo,r)=>ph.filter(p=>dist(la,lo,p.lat,p.lon)<r).length;
   const out=vp.map(el=>{const t=el.tags||{},la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null)return null;

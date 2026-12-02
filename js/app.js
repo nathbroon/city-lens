@@ -11,7 +11,7 @@ $('#openNow').onclick=()=>{st.openNow=!st.openNow;syncTog();save();soon()};
 setInterval(()=>{if(st.on.food&&st.items.length)geom()},60000);
 $('#tHist').onclick=()=>{st.on.hist=!st.on.hist;syncTog();showDist();save()};
 $('#tSky').onclick=()=>{st.on.sky=!st.on.sky;syncTog();showDist();save()};
-$('#fit').value=document.documentElement.dataset.fit||'';
+$('#fit').value=document.documentElement.dataset.fit||'std';
 $('#fit').onchange=e=>{try{localStorage.setItem('clFit',e.target.value)}catch(_){}location.reload()};
 $('#tSet').onclick=()=>{openSheet('settings');
   // screen details, to help sort out display problems on a particular phone

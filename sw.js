@@ -1,5 +1,5 @@
 // City Lens service worker: keeps the app, map tiles and place data so it works with a weak or no connection.
-const SHELL='cl-shell-v12',TILES='cl-tiles-v1',DATA='cl-data-v1',IMG='cl-img-v1';
+const SHELL='cl-shell-v13',TILES='cl-tiles-v1',DATA='cl-data-v1',IMG='cl-img-v1';
 const API=/(overpass|wikipedia\.org|wikidata\.org|commons\.wikimedia\.org\/w\/api|open-meteo\.com|nominatim\.openstreetmap\.org|routing\.openstreetmap\.de|tiles\.openfreemap\.org\/planet$)/;
 
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(['./','./index.html','./css/app.css','./manifest.webmanifest','./icons/icon-192.png']).catch(()=>{})));self.skipWaiting()});

@@ -235,9 +235,9 @@ body.light .wxc .hrs .rp{color:#0a6bc4}
 #intro{color:#fff}
 @media (prefers-reduced-motion:reduce){.sheet,#toast{transition:none}}
 
-/* iOS home-screen web app: Safari sometimes makes the page shorter than the screen and
-   leaves an empty band at the bottom. --gap (set in core.js) is that band; full-screen
-   layers stretch over it and bottom-anchored controls move down into it. 0 elsewhere. */
-:root{--gap:0px;--sab:calc(env(safe-area-inset-bottom) - var(--gap))}
-html,body,video,#fallback,#layer,#flat,#intro,#rot{bottom:auto;height:calc(100% + var(--gap))}
-.sheet{bottom:calc(0px - var(--gap))}
+/* iPhone home-screen app: iOS can report a page shorter than the screen. Settings → Screen fit
+   picks one of these work-arounds; Standard changes nothing. Controls are never moved. */
+:root{--gap:0px;--sab:env(safe-area-inset-bottom)}
+html[data-fit=stretch],html[data-fit=stretch] body,html[data-fit=stretch] video,html[data-fit=stretch] #fallback,html[data-fit=stretch] #layer,html[data-fit=stretch] #flat,html[data-fit=stretch] #intro{bottom:auto;height:calc(100% + var(--gap))}
+html[data-fit=vh],html[data-fit=vh] body{position:absolute;bottom:auto;height:100vh;height:100lvh}
+html[data-fit=vh] video,html[data-fit=vh] #fallback,html[data-fit=vh] #layer,html[data-fit=vh] #flat,html[data-fit=vh] #intro{bottom:auto;height:100vh;height:100lvh}

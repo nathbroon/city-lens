@@ -202,6 +202,11 @@ async def main():
         await q.click('#go'); await q.wait_for_timeout(2500)
         r = await q.evaluate("[Math.round(document.querySelector('#cam').getBoundingClientRect().bottom),Math.round(document.querySelector('#dock').getBoundingClientRect().bottom),innerHeight]")
         check(r[0] == r[2] and r[1] <= r[2] - 8, f'camera fills the page and the bottom bar stays fully on screen ({r})')
+        for fit in ['stretch', 'vh', 'nocover', '']:
+            await click(q, '#tSet'); await q.select_option('#fit', fit); await q.wait_for_timeout(1500)
+            await q.click('#go'); await q.wait_for_timeout(1500)
+            r = await q.evaluate("[document.documentElement.dataset.fit,Math.round(document.querySelector('#cam').getBoundingClientRect().bottom),Math.round(document.querySelector('#dock').getBoundingClientRect().bottom),innerHeight]")
+            check(r[0] == fit and r[1] >= r[3] and r[2] <= r[3] - 8, f'screen fit “{fit or "standard"}”: camera reaches the bottom, controls stay on screen ({r})')
         check(not q.errors, 'no script errors in the home-screen app')
         await q.context.close()
         q = await page(b)

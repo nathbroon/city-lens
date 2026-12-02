@@ -11,12 +11,13 @@ const EYE=1.6;
 // We measure that band and let the CSS stretch over it (see --gap in app.css).
 const IOS_APP=navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches);
 let GAP=0;
-function appH(){return innerHeight+GAP}
+function appH(){return innerHeight}
 function fitScreen(){
   let g=0;
   if(IOS_APP){const port=innerHeight>=innerWidth,full=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
     g=Math.round(full-innerHeight);if(!(g>0&&g<160))g=0}
-  if(g!==GAP){GAP=g;document.documentElement.style.setProperty('--gap',g+'px')}
+  // measured only (shown in Settings); stretching into this band pushed controls off screen on a real iPhone
+  GAP=g
 }
 fitScreen();
 ['resize','orientationchange','pageshow'].forEach(e=>addEventListener(e,()=>{fitScreen();setTimeout(fitScreen,350)}));

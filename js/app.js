@@ -182,6 +182,9 @@ function renderWeather(el,w){
 async function introWeather(){
   const h=lastHere(),card=$('#wxCard');
   $('#introDay').textContent=' · '+new Date().toLocaleDateString([], {weekday:'long'})+' '+hm(new Date());
+  // never show London's weather as if it were the user's: wait for the location, and only fall back
+  // to London (clearly labelled as an example) once location is known to be off
+  if(!h&&!introDenied){card.innerHTML='<div class="load">Finding your location for the local weather…</div>';return}
   const at=h||DEFAULT_PLACE;
   try{renderWeather(card,await getWeather(at.lat,at.lon))}catch(e){card.innerHTML='<div class="load">Weather isn’t available right now.</div>'}
 }
@@ -189,21 +192,28 @@ async function introWeather(){
 // A saved place is shown straight away; if the user has moved on (another city), everything refreshes.
 let introDenied=false;
 function introWhere(){const h=lastHere(),w=$('#introWhere');if(!w||(typeof pendingGo!=='undefined'&&pendingGo))return;
-  w.textContent=h?(h.name||'Near you'):DEFAULT_PLACE.name;w.title=h?'':'Showing London until your location is known'}
+  w.textContent=h?(h.name||'Near you'):introDenied?'Location off · example: London':'Finding you…'}
+function introOff(){introDenied=true;introWhere();if(!lastHere()){introWeather();introPhoto()}}
 function introLocate(){
-  if(!navigator.geolocation){introDenied=true;introWhere();introWeather();return}
-  navigator.geolocation.getCurrentPosition(async p=>{
+  if(!navigator.geolocation){introOff();return}
+  let tries=0;
+  const ok=async p=>{
     const before=lastHere(),la=p.coords.latitude,lo=p.coords.longitude;
     const moved=!before||dist(before.lat,before.lon,la,lo)>1500;
     let h=saveHere(la,lo);
     if(moved||!h.name){const pn=await placeName(h.lat,h.lon);if(pn){h=saveHere(la,lo,pn)}}
     introWhere();applyTheme();preloadLayers(la,lo);
-    if(moved){introWeather();introPool=[];introPhoto()}
-  },e=>{if(e&&e.code===1)introDenied=true;introWhere();},{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
+    if(moved||introDenied){introDenied=false;introWeather();introPool=[];introPhoto()}
+  };
+  // a slow first fix (indoors, just after the permission prompt) gets a second, longer, GPS attempt
+  const fail=e=>{if(e&&e.code===1){introOff();return}
+    if(++tries<2)navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:true,maximumAge:30*60000,timeout:30000});else introOff()};
+  navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:false,maximumAge:10*60000,timeout:15000});
 }
 function applyTheme(){
   let light;if(st.theme==='light')light=true;else if(st.theme==='dark')light=false;
-  else{const h=lastHere()||DEFAULT_PLACE,loc=st.lat!=null?[st.lat,st.lon]:[h.lat,h.lon];light=sunPos(new Date(),loc[0],loc[1]).alt>-4}
+  else{const h=lastHere(),loc=st.lat!=null?[st.lat,st.lon]:h?[h.lat,h.lon]:null;
+    if(loc)light=sunPos(new Date(),loc[0],loc[1]).alt>-4;else{const hr=new Date().getHours();light=hr>=8&&hr<16}}
   document.body.classList.toggle('light',light);TH=light?TH_L:TH_D;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#edf0f3':'#0b0f14';
 }
@@ -215,7 +225,8 @@ introWhere();introWeather();introLocate();document.body.classList.toggle('sunon'
 // front page photo: a notable landmark near you; tap the photo for another
 let introPool=[],introAt=0,introLang='en',introNear=false,introLoc=null,introBusy=false;
 async function introPhoto(){
-  const h=lastHere()||DEFAULT_PLACE,loc=[h.lat,h.lon];introLoc=loc;
+  const known=lastHere();if(!known&&!introDenied)return; // no London photo while we're still finding the user
+  const h=known||DEFAULT_PLACE,loc=[h.lat,h.lon];introLoc=loc;
   const api=lang=>`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages|description|coordinates&piprop=thumbnail|name&pithumbsize=1600`;
   let last='';try{last=localStorage.getItem('clIntroLast')||''}catch(e){}
   // good landscape photos, best first, then shuffled within the top few so each visit differs

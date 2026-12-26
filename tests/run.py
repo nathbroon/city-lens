@@ -163,7 +163,8 @@ async def main():
         check(wx and 'latitude=48.8' in wx[-1], 'front page weather is for where the user is now')
         await q.click('#go'); await q.wait_for_timeout(2500)
         geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
-        check(geo_q and all('56.1' not in u for u in geo_q[-2:]), 'landmarks are looked up around the user, not Aarhus')
+        near = await q.evaluate("[Math.abs(st.lat-48.8566)<.01, Object.keys(localStorage).some(k=>k.startsWith('cl3:hist:')&&k.endsWith(':48.86,2.35'))]")
+        check(all(near), f'landmarks are looked up around the user, not Aarhus ({near})')
         ic = await q.evaluate("['Duomo di Milano','Castello Sforzesco','Museo del Prado','Puente de Triana','Kościół Mariacki','Storkyrkan','Parque del Retiro','Fontana di Trevi','Rijksmuseum','Aarhus Domkirke'].map(n=>iconFor({k:'hist',name:n}))")
         check(ic == ['cathedral', 'castle', 'museum', 'bridge', 'church', 'church', 'tree', 'monument', 'museum', 'cathedral'], f'landmark icons understand other languages ({ic})')
         await click(q, '#tSet'); await click(q, '#tcity [data-c=nyc]'); await q.wait_for_timeout(2500)
@@ -178,10 +179,18 @@ async def main():
         q = await page(b, saved=False, perms=False); await q.wait_for_timeout(1500)
         where, card = await q.inner_text('#introWhere'), await q.inner_text('#wxCard')
         wx = [u for u in q.urls if 'open-meteo' in u]
-        check(where == 'London' and wx and 'latitude=51.5' in wx[-1], f'no location: front page shows London ({where})')
+        check('example' in where and 'London' in where and wx and 'latitude=51.5' in wx[-1], f'location off: London is shown, labelled as an example ({where})')
         await q.click('#go'); await q.wait_for_timeout(23500)
         geo_q = [u for u in q.urls if 'wikipedia.org' in u and 'geosearch' in u]
         check(geo_q and '51.5' in geo_q[-1], 'no location: the camera view falls back to London')
+        await q.context.close()
+        # a phone that takes a while to find itself must not look like it's in London meanwhile
+        q = await page(b, saved=False, perms=False)
+        await q.add_init_script("navigator.geolocation.getCurrentPosition=()=>{};navigator.geolocation.watchPosition=()=>0")
+        q.urls.clear(); await q.reload(); await q.wait_for_timeout(2500)
+        where, card = await q.inner_text('#introWhere'), await q.inner_text('#wxCard')
+        wx = [u for u in q.urls if 'open-meteo' in u and 'latitude=51.5' in u]
+        check('London' not in where + card and not wx and 'Finding' in where, f'while still finding the user, nothing says London ({where} / {card[:45]})')
         await q.context.close()
 
         print('Slow OpenStreetMap server')
